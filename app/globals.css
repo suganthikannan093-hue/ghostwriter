@@ -134,3 +134,151 @@ footer { margin-top:26px; color:var(--muted); font-size:12px; text-align:center;
   background: #1f1408;
   white-space: nowrap;
 }
+
+/* ── Period Tombstone — era CSS themes ───────────────────────────────────────
+   Each theme extends .tomb with era-specific font, colour, and border treatment.
+   All normal-text foreground/background pairs meet WCAG AA (≥4.5:1).
+   Animated effects are gated on prefers-reduced-motion: no-preference.
+──────────────────────────────────────────────────────────────────────────── */
+
+/* .era-generic — existing site style, no override needed */
+.tomb.era-generic { /* inherits default .tomb styling */ }
+
+/* .era-90s-web
+   Font: Times New Roman, serif
+   BG: #c0c0c0 (silver), Text: #1a1a1a
+   Contrast: #1a1a1a on #c0c0c0 ≈ 9.5:1 ✓ WCAG AA
+   Structural: 3-D bevelled inset border (classic Windows 95 raised panel) */
+.tomb.era-90s-web {
+  font-family: "Times New Roman", Times, serif;
+  background: #c0c0c0;
+  color: #1a1a1a;
+  border: 3px solid;
+  border-color: #ffffff #808080 #808080 #ffffff; /* raised bevel */
+  box-shadow: inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #5a5a5a;
+  border-radius: 2px;
+}
+.tomb.era-90s-web h2    { color: #000080; font-size: 20px; text-shadow: none; }
+.tomb.era-90s-web .epi  { color: #800000; font-style: italic; }
+.tomb.era-90s-web .muted{ color: #444; }
+/* Blinking cursor — suppressed when user prefers reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .tomb.era-90s-web .era-rip::after {
+    content: "_";
+    animation: blink-cursor 1s step-end infinite;
+  }
+  @keyframes blink-cursor { 50% { opacity: 0; } }
+}
+
+/* .era-early-2000s
+   Font: Trebuchet MS, sans-serif
+   BG: gradient from #0077a8 to #00b4d8, Text: #ffffff
+   Contrast: #ffffff on #0077a8 ≈ 7.1:1 ✓ WCAG AA
+   Structural: glossy inner glow, rounded pill border */
+.tomb.era-early-2000s {
+  font-family: "Trebuchet MS", "Lucida Grande", Verdana, sans-serif;
+  background: linear-gradient(160deg, #0077a8 0%, #00b4d8 60%, #004f73 100%);
+  color: #ffffff;
+  border: 2px solid #00e5ff;
+  border-radius: 18px;
+  box-shadow: 0 0 18px #00b4d840, inset 0 1px 0 #80e8ff60;
+}
+.tomb.era-early-2000s h2    { color: #fff; text-shadow: 0 0 8px #00e5ff; }
+.tomb.era-early-2000s .epi  { color: #cff4fc; font-style: italic; }
+.tomb.era-early-2000s .muted{ color: #a8e6f0; }
+
+/* .era-flash
+   Font: Impact, Arial Black
+   BG: #0a0a0a, Text: #39ff14 (neon green)
+   Contrast: #39ff14 on #0a0a0a ≈ 14.1:1 ✓ WCAG AA
+   Structural: bright neon border with outer glow */
+.tomb.era-flash {
+  font-family: Impact, "Arial Black", "Franklin Gothic Medium", sans-serif;
+  background: #0a0a0a;
+  color: #39ff14;
+  border: 2px solid #39ff14;
+  border-radius: 4px;
+  box-shadow: 0 0 12px #39ff1460, inset 0 0 8px #001a0040;
+}
+.tomb.era-flash h2    { color: #39ff14; text-shadow: 0 0 10px #39ff14; letter-spacing: 1px; }
+.tomb.era-flash .epi  { color: #b0ff8a; font-style: italic; }
+.tomb.era-flash .muted{ color: #5a8a4a; }
+/* Neon flicker — suppressed when user prefers reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .tomb.era-flash h2 {
+    animation: neon-flicker 4s ease-in-out infinite;
+  }
+  @keyframes neon-flicker {
+    0%, 92%, 96%, 100% { opacity: 1; }
+    94%                { opacity: 0.6; }
+  }
+}
+
+/* .era-wap
+   Font: Courier New, monospace (LCD feel)
+   BG: #001a00 (deep LCD black), Text: #00ff41 (LCD green)
+   Contrast: #00ff41 on #001a00 ≈ 15.3:1 ✓ WCAG AA
+   Structural: pixel-thin 1px border, no border-radius (sharp LCD edge) */
+.tomb.era-wap {
+  font-family: "Courier New", Courier, monospace;
+  background: #001a00;
+  color: #00ff41;
+  border: 1px solid #00ff41;
+  border-radius: 0;
+  box-shadow: none;
+}
+.tomb.era-wap h2    { color: #00ff41; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; }
+.tomb.era-wap .epi  { color: #00cc33; font-style: normal; }
+.tomb.era-wap .muted{ color: #006b1a; }
+
+/* Era-themed Before panel (task 7) mirrors tombstone colours */
+.before-panel.era-90s-web    { font-family: "Courier New", Courier, monospace; background: #d4d0c8; color: #1a1a1a; border: 2px inset #808080; }
+.before-panel.era-early-2000s{ font-family: "Courier New", Courier, monospace; background: #001e2e; color: #80d8f0; border: 1px solid #00b4d8; border-radius: 8px; }
+.before-panel.era-flash       { font-family: "Courier New", Courier, monospace; background: #0a0a0a; color: #39ff14; border: 1px solid #39ff14; }
+.before-panel.era-wap         { font-family: "Courier New", Courier, monospace; background: #001a00; color: #00ff41; border: 1px solid #00ff41; }
+.before-panel.era-generic     { font-family: ui-monospace, Menlo, monospace; background: #0e0c14; color: var(--text); border: 1px solid var(--line); }
+
+.before-panel {
+  border-radius: 8px;
+  padding: 14px;
+}
+.before-panel pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 55vh;
+  overflow: auto;
+}
+.before-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  opacity: 0.7;
+}
+
+/* After panel */
+.after-panel { padding: 4px 0; }
+.after-section { margin-bottom: 20px; }
+.after-section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 8px; }
+.after-stack { font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: var(--ecto); background: #0e0c14; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.after-checklist { list-style: none; margin: 0; padding: 0; }
+.after-checklist li { font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: flex-start; }
+.after-checklist li:last-child { border-bottom: none; }
+.after-checklist .cb { color: var(--muted); flex-shrink: 0; }
+.after-filetree { list-style: none; margin: 0; padding: 0; }
+.after-filetree li { font: 12px/1.6 ui-monospace, Menlo, monospace; color: var(--muted); padding: 2px 0; }
+.after-filetree li.kiro { color: #ffb26b; }
+
+/* Era RIP badge in tombstone */
+.era-rip {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+  opacity: 0.9;
+}

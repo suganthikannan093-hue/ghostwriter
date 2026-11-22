@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import JSZip from "jszip";
 import type { ResurrectResponse } from "@/lib/schema";
 import { MAX_INPUT, MIN_INPUT } from "@/lib/schema";
 import { allFiles, designMd, requirementsMd, tasksMd } from "@/lib/markdown";
 import { bundleMd } from "@/lib/bundle";
 import GalleryGrid from "./GalleryGrid";
-import type { GalleryEntry } from "@/lib/eras";
+import { detectEra, GALLERY, type Era, type GalleryEntry } from "@/lib/eras";
 
 // Remaining quick-load samples — GeoCities and Winamp are covered by the gallery,
 // so only the abandoned-idea sample stays here.
@@ -17,7 +17,68 @@ const SAMPLES: Record<string, { mode: "idea" | "legacy"; text: string }> = {
   },
 };
 
-type Tab = "requirements" | "design" | "tasks" | "code";
+type Tab = "requirements" | "design" | "tasks" | "code" | "before" | "after";
+
+const TABS: Tab[] = ["requirements", "design", "tasks", "code", "before", "after"];
+
+function tabLabel(t: Tab): string {
+  if (t === "code") return "Starter code";
+  if (t === "before") return "⏮ Before";
+  if (t === "after") return "⏭ After";
+  return `${t}.md`;
+}
+
+// ── BeforePanel ───────────────────────────────────────────────────────────────
+
+function BeforePanel({ text, era }: { text: string; era: Era }) {
+  return (
+    <div className={`before-panel era-${era}`}>
+      <div className="before-label" aria-hidden="true">💀 Dead Remains</div>
+      <pre>{text}</pre>
+    </div>
+  );
+}
+
+// ── AfterPanel ────────────────────────────────────────────────────────────────
+
+function AfterPanel({ res }: { res: ResurrectResponse }) {
+  const { spec } = res;
+  const stackLine = spec.steering.tech.split("\n").find((l) => l.trim()) ?? spec.steering.tech;
+  const tasks = spec.tasks.slice(0, 3);
+  const filePaths = spec.files.map((f) => f.path);
+
+  return (
+    <div className="after-panel">
+      <div className="after-section">
+        <h3>⚡ Modern Stack</h3>
+        <div className="after-stack">{stackLine.replace(/^[-*]\s*/, "")}</div>
+      </div>
+      <div className="after-section">
+        <h3>✅ First Tasks</h3>
+        <ul className="after-checklist">
+          {tasks.map((task, i) => (
+            <li key={i}>
+              <span className="cb">☐</span>
+              <span>{task.title}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="after-section">
+        <h3>📂 Generated Files</h3>
+        <ul className="after-filetree">
+          {filePaths.map((p) => (
+            <li key={p} className={p.startsWith(".kiro") ? "kiro" : undefined}>
+              {p}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
 
 export default function GhostWriter() {
   const [text, setText] = useState("");
@@ -30,6 +91,14 @@ export default function GhostWriter() {
   const [res, setRes] = useState<ResurrectResponse | null>(null);
   const [tab, setTab] = useState<Tab>("requirements");
   const [file, setFile] = useState("");
+
+  // Task 4: era state and input snapshot
+  const [era, setEra] = useState<Era>("generic");
+  const [inputSnapshot, setInputSnapshot] = useState("");
+  const [galleryMatch, setGalleryMatch] = useState<GalleryEntry | null>(null);
+
+  // Ref for the tablist — used for arrow-key focus management
+  const tablistRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/resurrect")
@@ -62,6 +131,8 @@ export default function GhostWriter() {
   }
 
   async function go() {
+    // Task 4: capture snapshot before fetch
+    const snapshot = text;
     setLoading(true);
     setErr("");
     try {
@@ -72,7 +143,19 @@ export default function GhostWriter() {
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
+
+      // Task 4: compute era and gallery match after successful response
+      const detectedEra = detectEra(snapshot);
+      const matched =
+        GALLERY.find((e) => {
+          const prefix = e.snippet.slice(0, 40).trim();
+          return prefix.length > 0 && snapshot.includes(prefix);
+        }) ?? null;
+
       setRes(j);
+      setEra(detectedEra);
+      setInputSnapshot(snapshot);
+      setGalleryMatch(matched);
       setTab("requirements");
       setFile(Object.keys(allFiles(j.spec)).find((p) => !p.startsWith(".kiro")) ?? "");
     } catch (e) {
@@ -103,6 +186,35 @@ export default function GhostWriter() {
     a.click();
   }
 
+  // Task 6: keyboard navigation for the tab row (ARIA tabs pattern)
+  function handleTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
+    // Only operate on the visible tabs
+    const visibleTabs = res ? TABS : (["requirements", "design", "tasks", "code"] as Tab[]);
+    const count = visibleTabs.length;
+    let next = currentIndex;
+
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      next = (currentIndex + 1) % count;
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      next = (currentIndex - 1 + count) % count;
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      next = 0;
+    } else if (e.key === "End") {
+      e.preventDefault();
+      next = count - 1;
+    } else {
+      return; // let Enter/Space fall through to onClick
+    }
+
+    setTab(visibleTabs[next]);
+    // Move DOM focus to the newly selected tab button
+    const buttons = tablistRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons?.[next]?.focus();
+  }
+
   const demoActive = forceDemo || serverDemo;
   const doc = res
     ? tab === "requirements"
@@ -111,6 +223,11 @@ export default function GhostWriter() {
       ? designMd(res.spec)
       : tasksMd(res.spec)
     : "";
+
+  // Tabs available when a result exists
+  const activeTabs: Tab[] = res
+    ? TABS
+    : (["requirements", "design", "tasks", "code"] as Tab[]);
 
   return (
     <div className="wrap">
@@ -208,9 +325,17 @@ export default function GhostWriter() {
             </div>
           ) : (
             <>
-              <div className="tomb">
+              {/* Task 5: tombstone header with era class + RIP years */}
+              <div className={`tomb era-${era}`}>
                 <h2>{res.spec.projectName}</h2>
                 <div>{res.spec.tagline}</div>
+                {/* Task 5: RIP years from gallery match — aria-hidden for decorative badge */}
+                {galleryMatch && (
+                  <div className="era-rip" aria-hidden="true">
+                    ✝ RIP {galleryMatch.born}–{galleryMatch.died}
+                  </div>
+                )}
+                {/* Task 5: epitaph */}
                 <p className="epi">⚰️ {res.spec.epitaph}</p>
                 <div className="muted">
                   {res.source === "demo" ? "Demo mode (offline template)" : `Generated by ${res.model}`}
@@ -222,20 +347,32 @@ export default function GhostWriter() {
                   <button onClick={downloadBundle}>📄 Download bundle (.md)</button>
                 </div>
               </div>
-              <div className="tabs" role="tablist">
-                {(["requirements", "design", "tasks", "code"] as Tab[]).map((t) => (
+
+              {/* Task 6: tab row with ARIA tabs + arrow-key navigation */}
+              <div className="tabs" role="tablist" ref={tablistRef}>
+                {activeTabs.map((t, i) => (
                   <button
                     key={t}
                     role="tab"
                     aria-selected={tab === t}
+                    tabIndex={tab === t ? 0 : -1}
                     className={tab === t ? "on" : ""}
                     onClick={() => setTab(t)}
+                    onKeyDown={(e) => handleTabKeyDown(e, i)}
                   >
-                    {t === "code" ? "Starter code" : `${t}.md`}
+                    {tabLabel(t)}
                   </button>
                 ))}
               </div>
-              {tab !== "code" ? (
+
+              {/* Tab panels */}
+              {tab === "before" ? (
+                /* Task 7: Before panel */
+                <BeforePanel text={inputSnapshot} era={era} />
+              ) : tab === "after" ? (
+                /* Task 8: After panel */
+                <AfterPanel res={res} />
+              ) : tab !== "code" ? (
                 <pre className="doc">{doc}</pre>
               ) : (
                 <div className="code">

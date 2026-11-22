@@ -251,3 +251,83 @@ End Sub`,
 <!-- .wml deck served over WAP gateway at wap.operator.net -->`,
   },
 ] as const satisfies readonly GalleryEntry[];
+
+// ── Era detection ─────────────────────────────────────────────────────────────
+
+/**
+ * String-literal union of all supported era identifiers.
+ * "generic" is the fallback when no keywords match.
+ */
+export type Era = "90s-web" | "early-2000s" | "flash" | "wap" | "generic";
+
+/** All valid Era values — used for exhaustiveness checks in tests. */
+export const ERA_VALUES: readonly Era[] = ["90s-web", "early-2000s", "flash", "wap", "generic"];
+
+/**
+ * Keyword-based era detection. Case-insensitive. Never throws.
+ * Returns "generic" when no keywords match, including on empty string.
+ */
+export function detectEra(text: string): Era {
+  const t = text.toLowerCase();
+
+  // 90s Web: geocities, guestbook, marquee, netscape, <blink, blink, webring, counter.cgi, cgi-bin
+  if (
+    t.includes("geocities") ||
+    t.includes("guestbook") ||
+    t.includes("marquee") ||
+    t.includes("netscape") ||
+    t.includes("<blink") ||
+    t.includes("blink") ||
+    t.includes("webring") ||
+    t.includes("counter.cgi") ||
+    t.includes("cgi-bin")
+  ) {
+    return "90s-web";
+  }
+
+  // Early 2000s: icq, aim, buddy list, winamp, myspace, xanga, livejournal, .m3u, skin, uin
+  if (
+    t.includes("icq") ||
+    t.includes("aim") ||
+    t.includes("buddy list") ||
+    t.includes("winamp") ||
+    t.includes("myspace") ||
+    t.includes("xanga") ||
+    t.includes("livejournal") ||
+    t.includes(".m3u") ||
+    t.includes("skin") ||
+    t.includes("uin")
+  ) {
+    return "early-2000s";
+  }
+
+  // Flash era: swf, macromedia, actionscript, flash, .fla, MovieClip, fscommand
+  if (
+    t.includes("swf") ||
+    t.includes("macromedia") ||
+    t.includes("actionscript") ||
+    t.includes("flash") ||
+    t.includes(".fla") ||
+    t.includes("movieclip") ||
+    t.includes("fscommand")
+  ) {
+    return "flash";
+  }
+
+  // WAP/Mobile: wml, wap, nokia, snake, j2me, midlet, .wml, deck, card
+  if (
+    t.includes("wml") ||
+    t.includes("wap") ||
+    t.includes("nokia") ||
+    t.includes("snake") ||
+    t.includes("j2me") ||
+    t.includes("midlet") ||
+    t.includes(".wml") ||
+    t.includes("deck") ||
+    t.includes("card")
+  ) {
+    return "wap";
+  }
+
+  return "generic";
+}
