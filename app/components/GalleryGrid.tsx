@@ -37,7 +37,7 @@ export default function GalleryGrid({ onSelect }: GalleryGridProps) {
             <div className="gallery-card-era">{entry.born}–{entry.died}</div>
             <div className="gallery-card-cause">{entry.causeOfDeath}</div>
             <pre className="gallery-card-snippet" aria-hidden="true">
-              {entry.snippet.split("\n").slice(0, 3).join("\n")}
+              {entry.snippet.split("\n").slice(0, 5).join("\n")}
             </pre>
           </div>
         ))}

@@ -93,6 +93,9 @@ describe("GALLERY — type coverage", () => {
       expect(typeof entry.eraTag).toBe("string");
       expect(typeof entry.causeOfDeath).toBe("string");
       expect(typeof entry.snippet).toBe("string");
+      // era field (resurrection-polish task 1)
+      expect(typeof entry.era).toBe("string");
+      expect((ERA_VALUES as readonly string[]).includes(entry.era)).toBe(true);
       expect(entry.id.length).toBeGreaterThan(0);
       expect(entry.name.length).toBeGreaterThan(0);
       expect(entry.eraTag.length).toBeGreaterThan(0);
@@ -196,4 +199,83 @@ describe("demoSpec — generic fallback", () => {
     const input: ResurrectInput = { text: "something generic and unrelated to any gallery entry", mode: "idea", stack: "nextjs" };
     expect(SpecSchema.safeParse(demoSpec(input)).success).toBe(true);
   });
+});
+
+// ── Task 11 (resurrection-polish): era-accuracy property tests ────────────────
+// Verifies that detectEra(entry.snippet) === entry.era for every gallery entry.
+// This catches future keyword regressions that would misidentify a card.
+
+describe("detectEra — era field accuracy (property test)", () => {
+  for (const entry of GALLERY) {
+    it(`"${entry.id}" snippet → era "${entry.era}"`, () => {
+      expect(detectEra(entry.snippet)).toBe(entry.era);
+    });
+  }
+});
+
+// ── Task 11 (resurrection-polish): false-positive negative tests ──────────────
+// Confirms that common English words and modern UI patterns do not trigger era detection.
+
+describe("detectEra — false-positive guards", () => {
+  it('bare "aim" inside "aiming" does NOT return "early-2000s"', () =>
+    expect(detectEra("I am aiming to build a plant swap app")).not.toBe("early-2000s"));
+
+  it('bare "skin" in "skincare" does NOT return "early-2000s"', () =>
+    expect(detectEra("skincare routine tracker")).not.toBe("early-2000s"));
+
+  it('React <Card> component does NOT return "wap"', () =>
+    expect(detectEra('<Card className="hero">hello</Card>')).not.toBe("wap"));
+
+  it('bare "deck" in "flight deck design" does NOT return "wap"', () =>
+    expect(detectEra("flight deck design")).not.toBe("wap"));
+
+  it('bare "blink" in "blinking cursor" does NOT return "90s-web"', () =>
+    expect(detectEra("blinking cursor animation")).not.toBe("90s-web"));
+
+  it('"claim" containing "aim" does NOT return "early-2000s"', () =>
+    expect(detectEra("disclaim all liability")).not.toBe("early-2000s"));
+
+  it('"ruin" containing "uin" does NOT return "early-2000s"', () =>
+    expect(detectEra("the ruins of a forgotten project")).not.toBe("early-2000s"));
+});
+
+// ── Task 11 (resurrection-polish): positive regression tests ──────────────────
+// Confirms hardened keywords still match their real vintage patterns.
+
+describe("detectEra — hardened keyword positive regressions", () => {
+  it('"add me on aim" (whole-word aim) → "early-2000s"', () =>
+    expect(detectEra("add me on aim")).toBe("early-2000s"));
+
+  it('"UIN: 12345678" (whole-word uin) → "early-2000s"', () =>
+    expect(detectEra("UIN: 12345678")).toBe("early-2000s"));
+
+  it('"winamp skin" (context-aware skin) → "early-2000s"', () =>
+    expect(detectEra("winamp skin file")).toBe("early-2000s"));
+
+  it('".skn" (context-aware skin) → "early-2000s"', () =>
+    expect(detectEra("Matrix_v2.skn")).toBe("early-2000s"));
+
+  it('"skin:" (context-aware skin) → "early-2000s"', () =>
+    expect(detectEra("skin: dark")).toBe("early-2000s"));
+
+  it('"<wml><card>" (WML <card tag) → "wap"', () =>
+    expect(detectEra("<wml><card>")).toBe("wap"));
+
+  it('"wml deck element" (deck with wml context) → "wap"', () =>
+    expect(detectEra("wml deck element")).toBe("wap"));
+
+  it('"<blink" (HTML tag prefix) → "90s-web"', () =>
+    expect(detectEra("<blink>hello</blink>")).toBe("90s-web"));
+});
+
+// ── Bug regression: tagline must never contain "era era" ─────────────────────
+
+describe("demoSpec — no doubled 'era' in tagline", () => {
+  for (const entry of GALLERY) {
+    it(`"${entry.id}" tagline does not contain "era era" (case-insensitive)`, () => {
+      const input: ResurrectInput = { text: entry.snippet, mode: "legacy", stack: "nextjs" };
+      const spec = demoSpec(input);
+      expect(spec.tagline.toLowerCase()).not.toContain("era era");
+    });
+  }
 });

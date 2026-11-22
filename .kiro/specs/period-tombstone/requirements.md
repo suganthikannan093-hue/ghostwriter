@@ -51,10 +51,10 @@ Era detection is a pure function `detectEra(text: string): Era` in `lib/eras.ts`
 #### Acceptance Criteria
 
 4.1. The system SHALL export `detectEra(text: string): Era` from `lib/eras.ts`, where `Era` is a string union of the named era values plus `"generic"`.
-4.2. `detectEra` SHALL return `"90s-web"` IF the text contains any of: `geocities`, `guestbook`, `marquee`, `netscape`, `<blink`, `blink`, `webring`, `counter.cgi`, `cgi-bin`.
-4.3. `detectEra` SHALL return `"early-2000s"` IF the text contains any of: `icq`, `aim`, `buddy list`, `winamp`, `myspace`, `xanga`, `livejournal`, `.m3u`, `skin`, `uin`.
+4.2. `detectEra` SHALL return `"90s-web"` IF the text contains any of: `geocities`, `guestbook`, `marquee`, `netscape`, `<blink` (HTML tag prefix only — bare `blink` is excluded to prevent false positives), `webring`, `counter.cgi`, `cgi-bin`, `mso` (Office 97 VBA prefix, e.g. `msoAnimation`).
+4.3. `detectEra` SHALL return `"early-2000s"` IF the text contains any of: `icq`, `aim` (whole word only — not inside `claim`, `aimed`, `disclaim`), `buddy list`, `winamp`, `myspace`, `xanga`, `livejournal`, `.m3u`, `winamp skin` / `.skn` / `skin:` (context-aware — bare `skin` is excluded to prevent false positives on `skincare`, `reskin`), `uin` (whole word only — not inside `ruin`), `opml` (RSS/feed-reader export format). The `early-2000s` block SHALL be evaluated before the `90s-web` block so that snippets containing both myspace/icq and netscape/blink keywords resolve to the correct era.
 4.4. `detectEra` SHALL return `"flash"` IF the text contains any of: `swf`, `macromedia`, `actionscript`, `flash`, `.fla`, `MovieClip`, `fscommand`.
-4.5. `detectEra` SHALL return `"wap"` IF the text contains any of: `wml`, `wap`, `nokia`, `snake`, `j2me`, `midlet`, `.wml`, `deck`, `card`.
+4.5. `detectEra` SHALL return `"wap"` IF the text contains any of: `wml`, `wap`, `nokia`, `snake`, `j2me`, `midlet`, `.wml`, `deck` (only when `wml` or `wap` also appears in the same text — bare `deck` is excluded to prevent false positives on `flight deck`, `deck of cards`), `<card` (WML element tag prefix, only when `wml` or `wap` also appears in the same text — bare `<card` without WML context is excluded to prevent false positives on React `<Card>` components).
 4.6. IF none of the keyword sets match THEN `detectEra` SHALL return `"generic"`.
 4.7. `detectEra` SHALL be case-insensitive and SHALL NOT throw for any string input including empty string.
 

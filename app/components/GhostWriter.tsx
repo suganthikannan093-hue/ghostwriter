@@ -11,37 +11,25 @@ import { detectEra, GALLERY, type Era, type GalleryEntry } from "@/lib/eras";
 // Remaining quick-load samples — GeoCities and Winamp are covered by the gallery,
 // so only the abandoned-idea sample stays here.
 const SAMPLES: Record<string, { mode: "idea" | "legacy"; text: string }> = {
-  "📓 Abandoned notes": {
+  "📓 Try an abandoned idea": {
     mode: "idea",
     text: "plant swap app??\n- neighbours list cuttings they have\n- map? or just zip code\n- 'trade' button, chat maybe\n- remind me to water lol\nstarted in 2019, never got past the login page",
   },
 };
 
-type Tab = "requirements" | "design" | "tasks" | "code" | "before" | "after";
+type Tab = "requirements" | "design" | "tasks" | "code" | "before-after";
 
-const TABS: Tab[] = ["requirements", "design", "tasks", "code", "before", "after"];
+const TABS: Tab[] = ["requirements", "design", "tasks", "code", "before-after"];
 
 function tabLabel(t: Tab): string {
   if (t === "code") return "Starter code";
-  if (t === "before") return "⏮ Before";
-  if (t === "after") return "⏭ After";
+  if (t === "before-after") return "⏪ Before / After ⏩";
   return `${t}.md`;
 }
 
-// ── BeforePanel ───────────────────────────────────────────────────────────────
+// ── AfterContent (the right half of BeforeAfterPanel) ────────────────────────
 
-function BeforePanel({ text, era }: { text: string; era: Era }) {
-  return (
-    <div className={`before-panel era-${era}`}>
-      <div className="before-label" aria-hidden="true">💀 Dead Remains</div>
-      <pre>{text}</pre>
-    </div>
-  );
-}
-
-// ── AfterPanel ────────────────────────────────────────────────────────────────
-
-function AfterPanel({ res }: { res: ResurrectResponse }) {
+function AfterContent({ res }: { res: ResurrectResponse }) {
   const { spec } = res;
   const stackLine = spec.steering.tech.split("\n").find((l) => l.trim()) ?? spec.steering.tech;
   const tasks = spec.tasks.slice(0, 3);
@@ -74,6 +62,21 @@ function AfterPanel({ res }: { res: ResurrectResponse }) {
           ))}
         </ul>
       </div>
+    </div>
+  );
+}
+
+// ── BeforeAfterPanel ──────────────────────────────────────────────────────────
+
+function BeforeAfterPanel({ text, era, res }: { text: string; era: Era; res: ResurrectResponse }) {
+  return (
+    <div className="ba-panel">
+      <div className={`ba-before era-${era}`}>
+        <div className="before-label" aria-hidden="true">💀 Dead Remains</div>
+        <pre>{text}</pre>
+      </div>
+      <div className="ba-divider" aria-hidden="true">➤</div>
+      <AfterContent res={res} />
     </div>
   );
 }
@@ -124,9 +127,11 @@ export default function GhostWriter() {
     if (!entry.snippet) return; // defensive: ignore empty snippets
     setText(entry.snippet);
     setMode("legacy");
-    // Scroll the input panel into view
+    // Scroll the input panel into view, then focus the textarea for keyboard users
     setTimeout(() => {
-      document.getElementById("notes")?.scrollIntoView({ behavior: "smooth" });
+      const notes = document.getElementById("notes");
+      notes?.scrollIntoView({ behavior: "smooth" });
+      notes?.focus();
     }, 50);
   }
 
@@ -144,13 +149,13 @@ export default function GhostWriter() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
 
-      // Task 4: compute era and gallery match after successful response
-      const detectedEra = detectEra(snapshot);
+      // Task 3: use the gallery match's authoritative era field first, fall back to detectEra
       const matched =
         GALLERY.find((e) => {
           const prefix = e.snippet.slice(0, 40).trim();
           return prefix.length > 0 && snapshot.includes(prefix);
         }) ?? null;
+      const detectedEra: Era = matched ? matched.era : detectEra(snapshot);
 
       setRes(j);
       setEra(detectedEra);
@@ -235,7 +240,7 @@ export default function GhostWriter() {
         <div className="logo" aria-hidden="true">👻</div>
         <div>
           <h1>Ghost<span>Writer</span></h1>
-          <p className="sub">Resurrect abandoned ideas &amp; dead tech into Kiro specs and a runnable starter.</p>
+          <p className="sub">Bring dead tech back to life as a Kiro spec + runnable starter.</p>
         </div>
         {serverDemo !== null && (
           <span className={`badge ${demoActive ? "demo" : "live"}`}>
@@ -281,6 +286,7 @@ export default function GhostWriter() {
           {text.trim().length >= MIN_INPUT && text.length <= MAX_INPUT && (
             <p className="hint ok">Ready to summon.</p>
           )}
+          <p className="samples-label">Or try an abandoned idea:</p>
           <div className="row">
             {Object.entries(SAMPLES).map(([k, v]) => (
               <button key={k} onClick={() => { setText(v.text); setMode(v.mode); }}>
@@ -329,10 +335,10 @@ export default function GhostWriter() {
               <div className={`tomb era-${era}`}>
                 <h2>{res.spec.projectName}</h2>
                 <div>{res.spec.tagline}</div>
-                {/* Task 5: RIP years from gallery match — aria-hidden for decorative badge */}
+                {/* Task 6: RIP years — only the ✝ symbol is decorative; year range is readable by AT */}
                 {galleryMatch && (
-                  <div className="era-rip" aria-hidden="true">
-                    ✝ RIP {galleryMatch.born}–{galleryMatch.died}
+                  <div className="era-rip">
+                    <span aria-hidden="true">✝ </span>RIP {galleryMatch.born}–{galleryMatch.died}
                   </div>
                 )}
                 {/* Task 5: epitaph */}
@@ -366,12 +372,9 @@ export default function GhostWriter() {
               </div>
 
               {/* Tab panels */}
-              {tab === "before" ? (
-                /* Task 7: Before panel */
-                <BeforePanel text={inputSnapshot} era={era} />
-              ) : tab === "after" ? (
-                /* Task 8: After panel */
-                <AfterPanel res={res} />
+              {tab === "before-after" ? (
+                /* Task 4: combined Before/After panel */
+                <BeforeAfterPanel text={inputSnapshot} era={era} res={res} />
               ) : tab !== "code" ? (
                 <pre className="doc">{doc}</pre>
               ) : (

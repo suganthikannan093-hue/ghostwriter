@@ -1,5 +1,18 @@
 /** Pure data module — no React imports, no side effects at module level. */
 
+// ── Era type ──────────────────────────────────────────────────────────────────
+
+/**
+ * String-literal union of all supported era identifiers.
+ * "generic" is the fallback when no keywords match.
+ */
+export type Era = "90s-web" | "early-2000s" | "flash" | "wap" | "generic";
+
+/** All valid Era values — used for exhaustiveness checks in tests. */
+export const ERA_VALUES: readonly Era[] = ["90s-web", "early-2000s", "flash", "wap", "generic"];
+
+// ── Gallery types and data ─────────────────────────────────────────────────────
+
 export interface GalleryEntry {
   id: string;           // kebab-case slug, e.g. "geocities-guestbook"
   name: string;         // display name, e.g. "GeoCities Guestbook CGI"
@@ -8,6 +21,7 @@ export interface GalleryEntry {
   eraTag: string;       // short era label, e.g. "90s Web"
   causeOfDeath: string; // witty one-liner
   snippet: string;      // authentic code/config fragment (~10–20 lines)
+  era: Era;             // canonical era for the tombstone (authoritative, used before detectEra)
 }
 
 export const GALLERY: readonly GalleryEntry[] = [
@@ -17,6 +31,7 @@ export const GALLERY: readonly GalleryEntry[] = [
     born: 1994,
     died: 2009,
     eraTag: "90s Web",
+    era: "90s-web",
     causeOfDeath: "Executed by Yahoo's bean counters in 2009. Its last visitor counter read 000001.",
     snippet: `#!/usr/bin/perl
 # my 1999 guestbook — cgi-bin/guestbook.pl
@@ -46,6 +61,7 @@ print $q->end_form, $q->end_html;`,
     born: 1997,
     died: 2013,
     eraTag: "Late 90s",
+    era: "early-2000s",
     causeOfDeath: "Nullsofted into oblivion. It whipped the llama's ass one last time and then it was gone.",
     snippet: `[playlist]
 NumberOfEntries=5
@@ -75,6 +91,7 @@ Version=2
     born: 1998,
     died: 2020,
     eraTag: "Flash Era",
+    era: "flash",
     causeOfDeath: "Adobe pulled the plug on December 31st 2020. The web lost its soul that day.",
     snippet: `// ActionScript 2.0 — FlashGame.fla / macromedia flash
 import flash.display.MovieClip;
@@ -106,6 +123,7 @@ setInterval(spawnEnemy, 1500);`,
     born: 1996,
     died: 2017,
     eraTag: "Early 2000s",
+    era: "early-2000s",
     causeOfDeath: "UH OH! ICQ was acquired, neglected, and finally shut down in 2024. The door sound plays no more.",
     snippet: `# ICQ/AIM buddy list export — .blt format
 Config {
@@ -136,6 +154,7 @@ Group "School" {
     born: 1997,
     died: 2007,
     eraTag: "Office 97",
+    era: "90s-web",
     causeOfDeath: "Clippy was disabled by default in Office XP after a decade of unsolicited advice about letters.",
     snippet: `' VBA / Office 97 Assistant heuristics — ThisDocument.bas
 Private Sub Document_Open()
@@ -168,6 +187,7 @@ End Sub`,
     born: 2003,
     died: 2011,
     eraTag: "Mid-2000s",
+    era: "early-2000s",
     causeOfDeath: "Facebook ate its lunch. The Great MySpace Data Loss of 2019 erased 50 million songs from history.",
     snippet: `<!-- myspace profile HTML — circa 2006 -->
 <style>
@@ -193,6 +213,7 @@ End Sub`,
     born: 2005,
     died: 2013,
     eraTag: "Web 2.0",
+    era: "early-2000s",
     causeOfDeath: "Google killed it in 2013 to focus on Google+. A million RSS nerds never forgave them.",
     snippet: `<?xml version="1.0" encoding="UTF-8"?>
 <opml version="1.1">
@@ -224,6 +245,7 @@ End Sub`,
     born: 1999,
     died: 2007,
     eraTag: "Mobile 1.0",
+    era: "wap",
     causeOfDeath: "Killed by the iPhone in 2007. The snake never saw it coming, it was too busy eating pixels.",
     snippet: `<?xml version="1.0"?>
 <!DOCTYPE wml PUBLIC "-//WAPFORUM//DTD WML 1.1//EN"
@@ -255,50 +277,59 @@ End Sub`,
 // ── Era detection ─────────────────────────────────────────────────────────────
 
 /**
- * String-literal union of all supported era identifiers.
- * "generic" is the fallback when no keywords match.
- */
-export type Era = "90s-web" | "early-2000s" | "flash" | "wap" | "generic";
-
-/** All valid Era values — used for exhaustiveness checks in tests. */
-export const ERA_VALUES: readonly Era[] = ["90s-web", "early-2000s", "flash", "wap", "generic"];
-
-/**
  * Keyword-based era detection. Case-insensitive. Never throws.
  * Returns "generic" when no keywords match, including on empty string.
+ *
+ * Block order: early-2000s is checked before 90s-web so that snippets
+ * containing both myspace/icq AND netscape/blink keywords resolve correctly.
+ *
+ * Uses word-boundary and tag-aware matching to avoid false positives:
+ * - bare "blink" removed; "<blink" (HTML tag) is sufficient
+ * - "aim" matched as whole word only (not inside "claim", "aimed")
+ * - "skin" matched in context only: ".skn", "skin:", "winamp skin"
+ * - "card" matched as WML element only when wml/wap context is present
+ * - "deck" only when "wml" or "wap" also appears in the text
+ * - "uin" matched as whole word only (not inside "ruin")
  */
 export function detectEra(text: string): Era {
   const t = text.toLowerCase();
 
-  // 90s Web: geocities, guestbook, marquee, netscape, <blink, blink, webring, counter.cgi, cgi-bin
-  if (
-    t.includes("geocities") ||
-    t.includes("guestbook") ||
-    t.includes("marquee") ||
-    t.includes("netscape") ||
-    t.includes("<blink") ||
-    t.includes("blink") ||
-    t.includes("webring") ||
-    t.includes("counter.cgi") ||
-    t.includes("cgi-bin")
-  ) {
-    return "90s-web";
-  }
-
-  // Early 2000s: icq, aim, buddy list, winamp, myspace, xanga, livejournal, .m3u, skin, uin
+  // Early 2000s — checked first so icq/myspace snippets win over any shared keywords
+  // icq, aim (whole word), buddy list, winamp, myspace, xanga, livejournal, .m3u,
+  // skin (context-aware: .skn / skin: / winamp skin), uin (whole word),
+  // opml (Google Reader / RSS aggregators of that era)
   if (
     t.includes("icq") ||
-    t.includes("aim") ||
+    /\baim\b/.test(t) ||
     t.includes("buddy list") ||
     t.includes("winamp") ||
     t.includes("myspace") ||
     t.includes("xanga") ||
     t.includes("livejournal") ||
     t.includes(".m3u") ||
-    t.includes("skin") ||
-    t.includes("uin")
+    t.includes(".skn") ||
+    t.includes("skin:") ||
+    t.includes("winamp skin") ||
+    /\buin\b/.test(t) ||
+    t.includes("opml")
   ) {
     return "early-2000s";
+  }
+
+  // 90s Web: geocities, guestbook, marquee, netscape, <blink (tag only),
+  //   webring, counter.cgi, cgi-bin, mso (Office 97 Assistant VBA prefix)
+  if (
+    t.includes("geocities") ||
+    t.includes("guestbook") ||
+    t.includes("marquee") ||
+    t.includes("netscape") ||
+    t.includes("<blink") ||
+    t.includes("webring") ||
+    t.includes("counter.cgi") ||
+    t.includes("cgi-bin") ||
+    t.includes("mso")
+  ) {
+    return "90s-web";
   }
 
   // Flash era: swf, macromedia, actionscript, flash, .fla, MovieClip, fscommand
@@ -314,7 +345,8 @@ export function detectEra(text: string): Era {
     return "flash";
   }
 
-  // WAP/Mobile: wml, wap, nokia, snake, j2me, midlet, .wml, deck, card
+  // WAP/Mobile: wml, wap, nokia, snake, j2me, midlet, .wml,
+  //   deck (only with wml/wap context), <card (WML element, only with wml/wap context)
   if (
     t.includes("wml") ||
     t.includes("wap") ||
@@ -323,8 +355,8 @@ export function detectEra(text: string): Era {
     t.includes("j2me") ||
     t.includes("midlet") ||
     t.includes(".wml") ||
-    t.includes("deck") ||
-    t.includes("card")
+    ((t.includes("wml") || t.includes("wap")) && t.includes("deck")) ||
+    ((t.includes("wml") || t.includes("wap")) && t.includes("<card"))
   ) {
     return "wap";
   }

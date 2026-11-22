@@ -17,17 +17,27 @@ export function demoSpec(i: ResurrectInput): Spec {
   return buildGenericSpec(i);
 }
 
+/**
+ * Returns the eraTag with any trailing " era" (case-insensitive) stripped,
+ * so callers can safely append " era" or "-era" without doubling the word.
+ * e.g. "Flash Era" → "Flash", "Late 90s" → "Late 90s"
+ */
+function normaliseEraTag(tag: string): string {
+  return tag.replace(/\s+era$/i, "");
+}
+
 /** Build a tailored spec for a matched gallery entry. */
 function buildEntrySpec(entry: typeof GALLERY[number], i: ResurrectInput): Spec {
   const projectName = `${entry.name} Reborn`;
   const slug = slugify(projectName);
+  const eraLabel = normaliseEraTag(entry.eraTag);
   return {
     projectName,
     slug,
-    tagline: `Resurrecting ${entry.name} from the ${entry.eraTag} era into a modern, maintainable codebase.`,
+    tagline: `Resurrecting ${entry.name} from the ${eraLabel} era into a modern, maintainable codebase.`,
     epitaph: `Here lies ${entry.name} (${entry.born}–${entry.died}). ${entry.causeOfDeath}`,
     revivalPlan: `GhostWriter extracted the original ${entry.eraTag} patterns from the ${entry.name} snippet, translated them into typed modern equivalents, and produced EARS requirements so Kiro can implement each piece one task at a time.`,
-    intro: `This spec resurrects ${entry.name} — a relic of the ${entry.eraTag} era — into a buildable modern project:\n\n> ${i.text.slice(0, 280).replace(/\n/g, " ")}`,
+    intro: `This spec resurrects ${entry.name} — a relic of the ${eraLabel} era — into a buildable modern project:\n\n> ${i.text.slice(0, 280).replace(/\n/g, " ")}`,
     stories: [
       {
         title: `Revive core ${entry.name} functionality`,
@@ -58,7 +68,7 @@ function buildEntrySpec(entry: typeof GALLERY[number], i: ResurrectInput): Spec 
       },
     ],
     design: {
-      overview: `${projectName} is a modern TypeScript reimplementation of the ${entry.eraTag}-era ${entry.name}. It preserves the original core loop while replacing obsolete dependencies with typed, testable equivalents.`,
+      overview: `${projectName} is a modern TypeScript reimplementation of the ${eraLabel}-era ${entry.name}. It preserves the original core loop while replacing obsolete dependencies with typed, testable equivalents.`,
       architecture: `\`\`\`mermaid\nflowchart LR\n  UI[CLI / Web UI] --> Core[core.ts — ${entry.name} logic]\n  Core --> Store[(JSON store)]\n  Core --> Parser[parser.ts — legacy format reader]\n\`\`\``,
       components: [
         { name: "core.ts", responsibility: `Pure ${entry.name} business logic — the original behaviour, re-implemented in TypeScript.` },
@@ -115,7 +125,7 @@ function buildEntrySpec(entry: typeof GALLERY[number], i: ResurrectInput): Spec 
       },
       {
         path: "README.md",
-        content: `# ${projectName}\n\nResurrected by GhostWriter (demo mode) from the ${entry.eraTag} era.\n\n> ${entry.causeOfDeath}\n\n\`\`\`bash\nnpm install\nnpm start\nnpm test\n\`\`\`\n\nOpen this folder in Kiro: the spec lives in \`.kiro/specs/${slug}\`.\n`,
+        content: `# ${projectName}\n\nResurrected by GhostWriter (demo mode) from the ${eraLabel} era.\n\n> ${entry.causeOfDeath}\n\n\`\`\`bash\nnpm install\nnpm start\nnpm test\n\`\`\`\n\nOpen this folder in Kiro: the spec lives in \`.kiro/specs/${slug}\`.\n`,
       },
       {
         path: "src/core.ts",

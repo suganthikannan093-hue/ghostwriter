@@ -18,7 +18,7 @@ Era data and gallery entries live in a pure TypeScript module `lib/eras.ts` with
 1.2. Each card SHALL display: a technology name, era label (e.g. "1994–2009"), cause-of-death tagline, and an authentic-looking code or config snippet rendered in a monospaced block.
 1.3. WHEN the user clicks a gallery card THEN the system SHALL copy that card's snippet into the textarea AND set the mode to "Dead tech" AND scroll the input panel into view.
 1.4. The gallery SHALL include at least the following entries: GeoCities guestbook CGI, Winamp skins/playlists, Macromedia Flash game stub, ICQ/AIM buddy list protocol, Clippy-style assistant heuristics, MySpace profile HTML, Google Reader RSS subscriptions, WAP/Nokia Snake game loop.
-1.5. WHILE keyboard focus is on a card THEN the system SHALL allow activation via Enter or Space, and the card SHALL have a visible focus indicator meeting WCAG AA contrast requirements.
+1.5. WHEN the user presses Enter or Space WHILE a gallery card has keyboard focus THEN the system SHALL activate that card (copying its snippet into the textarea and scrolling to the input panel), and the card SHALL have a visible focus indicator meeting WCAG AA contrast requirements.
 
 ### Requirement 2: Dead-tech mode as default
 
@@ -27,7 +27,7 @@ Era data and gallery entries live in a pure TypeScript module `lib/eras.ts` with
 #### Acceptance Criteria
 
 2.1. WHEN the page first renders THEN the system SHALL initialise the mode toggle to "Dead tech" (value `"legacy"`).
-2.2. IF the user has not interacted with the mode toggle THEN clicking a gallery card SHALL not change the visible toggle state (it is already on "Dead tech").
+2.2. WHEN the user clicks a gallery card THEN the system SHALL set the mode to `"legacy"` so the mode toggle always shows "Dead tech" as selected after a card activation.
 2.3. The system SHALL preserve the existing mode toggle so users can still switch to "Abandoned idea" mode.
 
 ### Requirement 3: Pure era data module
