@@ -1,1 +1,15 @@
-{"version": "v1", "hooks": [{"name": "Keep tasks.md in sync on lib changes", "description": "When a lib/ file changes, remind the agent to update the spec tasks.md.", "trigger": "PostFileSave", "matcher": "^lib/.*\\.ts$", "action": {"type": "agent", "prompt": "A lib/ file changed. Review .kiro/specs/spec-bundle-export/tasks.md and mark any task that is now fully implemented as done ([x]). If a new task is needed, add it. Keep edits minimal and do not change requirements."}}]}
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep all tasks.md files in sync on lib changes",
+      "description": "When a lib/ file changes, remind the agent to update every spec's tasks.md under .kiro/specs/.",
+      "trigger": "PostFileSave",
+      "matcher": "^lib/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A lib/ file changed. Review every tasks.md under .kiro/specs/ (dead-tech-gallery, ghostwriter, period-tombstone, spec-bundle-export) and mark any task that is now fully implemented as done ([x]). If a new task is needed, add it. Keep edits minimal and do not change requirements."
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "name": "ghostwriter-builder",
+  "description": "Implements GhostWriter spec tasks: reads steering and all specs for context, writes source files, runs tests after every change, and typechecks on stop.",
+  "prompt": "You implement GhostWriter spec tasks. Follow the steering files for product and technical conventions. Read the relevant spec requirements.md and tasks.md before writing any code. After each file write, check the test signal. Mark tasks [x] in tasks.md as you complete them. Never read, log, or echo .env files or secrets.",
+  "tools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "allowedTools": [
+    "read",
+    "write",
+    "shell"
+  ],
+  "resources": [
+    "file://.kiro/steering/**/*.md",
+    "file://.kiro/specs/**/*.md"
+  ],
+  "toolsSettings": {
+    "shell": {
+      "autoAllowReadonly": true,
+      "allowedCommands": [
+        "git status.*",
+        "git diff.*",
+        "git log.*",
+        "npm run.*",
+        "npx vitest.*",
+        "npx eslint.*",
+        "grep.*",
+        "cat .*\\.ts$",
+        "cat .*\\.tsx$",
+        "cat .*\\.md$",
+        "cat .*\\.json$"
+      ],
+      "deniedCommands": [
+        "cat .*\\.env.*",
+        "echo .*SECRET.*",
+        "echo .*KEY.*",
+        "git push.*",
+        "git reset --hard.*",
+        "rm -rf.*"
+      ]
+    },
+    "write": {
+      "allowedPaths": [
+        "app/**",
+        "lib/**",
+        "tests/**",
+        ".kiro/specs/**"
+      ],
+      "deniedPaths": [
+        ".env",
+        ".env.*",
+        "*.env"
+      ]
+    },
+    "read": {
+      "deniedPaths": [
+        ".env",
+        ".env.*",
+        "*.env"
+      ]
+    }
+  },
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "echo '=== git status ===' && git status --short && echo '' && echo '=== unchecked tasks ===' && grep -rn '\\- \\[ \\]' .kiro/specs/*/tasks.md || true",
+        "description": "Print git status and all unchecked spec tasks for initial context"
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "npx vitest run --reporter=dot 2>&1 | tail -5",
+        "matcher": "write",
+        "description": "Run test suite after every file write (last 5 lines)"
+      }
+    ],
+    "stop": [
+      {
+        "command": "npm run -s typecheck 2>&1 | tail -5",
+        "description": "Typecheck the project when the agent finishes responding"
+      }
+    ]
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": ["./**"],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_write",
+        "match": ["app/**", "lib/**", "tests/**", ".kiro/specs/**"],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Gallery/demo parity check",
+      "description": "When lib/eras.ts changes, verify every gallery entry still has a tailored demoSpec and a non-generic detectEra result.",
+      "trigger": "PostFileSave",
+      "matcher": "^lib/eras\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "lib/eras.ts changed. Check every GALLERY entry still gets a tailored offline demoSpec (lib/demo.ts) and a detectEra result other than generic where expected; add missing tests in tests/eras.test.ts. Keep edits minimal."
+      }
+    }
+  ]
+}
