@@ -7,7 +7,8 @@ header.top { display:flex; align-items:center; gap:14px; margin-bottom:22px; }
 @keyframes float { 50% { transform: translateY(-6px); } }
 h1 { margin:0; font-size:26px; letter-spacing:.3px; } h1 span { color:var(--accent); }
 .sub { color:var(--muted); margin:2px 0 0; }
-.badge { margin-left:auto; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+.badge { margin-left:auto; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+@media (max-width:600px){ header.top { flex-wrap:wrap; } header.top .badge { margin-left:0; } }
 .badge.demo { border-color:#7a5a1a; color:#ffc46b; background:#2a1d08; } .badge.live { border-color:#1d6b43; color:var(--ecto); background:#0b2417; }
 .grid { display:grid; grid-template-columns: 380px 1fr; gap:18px; } @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
 .panel { background:color-mix(in srgb, var(--panel) 92%, transparent); border:1px solid var(--line); border-radius:14px; padding:16px; }

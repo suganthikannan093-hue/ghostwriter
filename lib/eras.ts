@@ -284,23 +284,30 @@ End Sub`,
  * containing both myspace/icq AND netscape/blink keywords resolve correctly.
  *
  * Uses word-boundary and tag-aware matching to avoid false positives:
- * - bare "blink" removed; "<blink" (HTML tag) is sufficient
- * - "aim" matched as whole word only (not inside "claim", "aimed")
- * - "skin" matched in context only: ".skn", "skin:", "winamp skin"
- * - "card" matched as WML element only when wml/wap context is present
- * - "deck" only when "wml" or "wap" also appears in the text
- * - "uin" matched as whole word only (not inside "ruin")
+ * - "icq"   → /\bicq\b/   (not inside other words)
+ * - "aim"   → /\baim\b/   (not inside "claim", "aimed", "disclaim")
+ * - "uin"   → /\buin\b/   (not inside "ruin", "continuin")
+ * - "skin"  → context-only: ".skn", "skin:", "winamp skin" (not bare "skincare")
+ * - "mso"   → /\bmso[A-Z]/ (Office 97 VBA constants like msoAnimation — not "Thomson")
+ * - bare "blink" removed; "<blink" (HTML tag prefix) is sufficient
+ * - "flash" → /\bflash\b/  (not "flashcard", "flashlight")
+ * - "swf"   → /\bswf\b/    (not inside other tokens)
+ * - "wap"   → /\bwap\b/    (not inside "swap")
+ * - "wml"   → /\bwml\b/    (not inside other words)
+ * - "snake" → /\bsnake\b/  (not "snake_case" — _ is \w so no boundary)
+ * - "nokia" → /\bnokia\b/  (not inside other words)
+ * - "card"  → "<card" only when wml/wap context is present (not React <Card>)
+ * - "deck"  → only when wml/wap context is present (not "flight deck")
  */
 export function detectEra(text: string): Era {
+  // Work on the original for tag-prefix checks (<blink, <card), lowercase for the rest
   const t = text.toLowerCase();
+  const hasWmlOrWap = /\bwml\b/i.test(text) || /\bwap\b/i.test(text);
 
   // Early 2000s — checked first so icq/myspace snippets win over any shared keywords
-  // icq, aim (whole word), buddy list, winamp, myspace, xanga, livejournal, .m3u,
-  // skin (context-aware: .skn / skin: / winamp skin), uin (whole word),
-  // opml (Google Reader / RSS aggregators of that era)
   if (
-    t.includes("icq") ||
-    /\baim\b/.test(t) ||
+    /\bicq\b/i.test(text) ||
+    /\baim\b/i.test(text) ||
     t.includes("buddy list") ||
     t.includes("winamp") ||
     t.includes("myspace") ||
@@ -310,14 +317,14 @@ export function detectEra(text: string): Era {
     t.includes(".skn") ||
     t.includes("skin:") ||
     t.includes("winamp skin") ||
-    /\buin\b/.test(t) ||
+    /\buin\b/i.test(text) ||
     t.includes("opml")
   ) {
     return "early-2000s";
   }
 
-  // 90s Web: geocities, guestbook, marquee, netscape, <blink (tag only),
-  //   webring, counter.cgi, cgi-bin, mso (Office 97 Assistant VBA prefix)
+  // 90s Web: geocities, guestbook, marquee, netscape, <blink (tag prefix only),
+  //   webring, counter.cgi, cgi-bin, mso[A-Z] (Office 97 VBA prefix e.g. msoAnimation)
   if (
     t.includes("geocities") ||
     t.includes("guestbook") ||
@@ -327,17 +334,18 @@ export function detectEra(text: string): Era {
     t.includes("webring") ||
     t.includes("counter.cgi") ||
     t.includes("cgi-bin") ||
-    t.includes("mso")
+    /\bmso[A-Z]/.test(text)
   ) {
     return "90s-web";
   }
 
-  // Flash era: swf, macromedia, actionscript, flash, .fla, MovieClip, fscommand
+  // Flash era: swf (whole word), macromedia, actionscript, flash (whole word),
+  //   .fla, movieclip, fscommand
   if (
-    t.includes("swf") ||
+    /\bswf\b/i.test(text) ||
     t.includes("macromedia") ||
     t.includes("actionscript") ||
-    t.includes("flash") ||
+    /\bflash\b/i.test(text) ||
     t.includes(".fla") ||
     t.includes("movieclip") ||
     t.includes("fscommand")
@@ -345,18 +353,19 @@ export function detectEra(text: string): Era {
     return "flash";
   }
 
-  // WAP/Mobile: wml, wap, nokia, snake, j2me, midlet, .wml,
+  // WAP/Mobile: wml (whole word), wap (whole word), nokia (whole word),
+  //   snake (whole word), j2me, midlet, .wml,
   //   deck (only with wml/wap context), <card (WML element, only with wml/wap context)
   if (
-    t.includes("wml") ||
-    t.includes("wap") ||
-    t.includes("nokia") ||
-    t.includes("snake") ||
+    /\bwml\b/i.test(text) ||
+    /\bwap\b/i.test(text) ||
+    /\bnokia\b/i.test(text) ||
+    /\bsnake\b/i.test(text) ||
     t.includes("j2me") ||
     t.includes("midlet") ||
     t.includes(".wml") ||
-    ((t.includes("wml") || t.includes("wap")) && t.includes("deck")) ||
-    ((t.includes("wml") || t.includes("wap")) && t.includes("<card"))
+    (hasWmlOrWap && t.includes("deck")) ||
+    (hasWmlOrWap && t.includes("<card"))
   ) {
     return "wap";
   }
