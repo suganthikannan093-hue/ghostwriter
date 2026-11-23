@@ -1,0 +1,12 @@
+# Kiro CLI session log: Mobile smoke-test fix: header badge wrapping (transcript lost in a machine restore; summary)
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: ghostwriter-builder (V2 engine)
+# Command: kiro-cli chat --agent ghostwriter-builder --no-interactive --trust-all-tools "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== NOTE (s10-note.txt) =====
+Session 10 (mobile badge fix, 23 Nov ~01:50 IST) ran kiro-cli chat --agent ghostwriter-builder with the prompt:
+"Mobile smoke screenshot (390px wide) shows the header .badge ('DEMO MODE · offline, no AI') wrapping into a tall round blob next to the subtitle. Fix in app/globals.css only: keep the badge on one line (white-space: nowrap) and under 600px let the header wrap so the badge sits on its own row below the title instead of squeezing it. Do not change anything else. Run npm run lint. No git commit/push, never read .env*. One-line summary."
+Kiro's reply: "Lint passes. Added white-space:nowrap to .badge to keep it on one line, and a @media (max-width:600px) rule that lets the header flex-wrap so the badge drops to its own row below the title on narrow screens."
+The raw transcript and the commit were lost when the build machine was restored from an earlier snapshot. Kiro's 2-line CSS diff was re-applied verbatim in commit "Recover Kiro-authored fixes lost in a box restore".
+

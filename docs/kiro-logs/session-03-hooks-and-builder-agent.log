@@ -1,0 +1,146 @@
+# Kiro CLI session log: Hooks + custom ghostwriter-builder agent with CLI agent hooks; docs/kiro-hooks.md
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: kiro_default (V3 engine)
+# Command: kiro-cli chat --v3 --no-interactive --trust-all-tools --trust-workspace "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT =====
+GhostWriter repo. This session: HOOKS + CUSTOM AGENT setup (no feature code).
+
+1. Create a new workspace custom agent .kiro/agents/ghostwriter-builder.json for implementing spec tasks with Kiro CLI. It should:
+   - load steering and specs as resources (file://.kiro/steering/**/*.md, file://.kiro/specs/**/*.md)
+   - have read/write/shell tools
+   - define Kiro CLI AGENT HOOKS (the agent-config "hooks" field, which the CLI actually executes) using the exact format the current Kiro CLI documents (check `kiro-cli agent validate --help`, the built-in docs, or your own knowledge of the agent config schema; then validate with `kiro-cli agent validate --path .kiro/agents/ghostwriter-builder.json`):
+       * agentSpawn: a command that prints `git status --short` and the list of unchecked tasks (`grep -n "\- \[ \]" .kiro/specs/*/tasks.md || true`) so the agent starts with context
+       * postToolUse matching the write tool: run `npx vitest run --reporter=dot 2>&1 | tail -5` so every file write is followed by a test signal
+       * stop: run `npm run -s typecheck 2>&1 | tail -5`
+     Each hook command must be fast, non-destructive and must never print env files or secrets.
+   - Make sure the JSON validates. If the CLI upgrades the format, keep the validated result.
+2. Add new IDE agent hooks in .kiro/hooks/ (same v1 JSON format as the existing files there):
+   - era-guard.json: PostFileSave on ^lib/(eras|demo)\.ts$ -> command `npx vitest run tests/eras.test.ts tests/core.test.ts --reporter=dot`
+   - gallery-demo-parity.json: PostFileSave on ^lib/eras\.ts$ -> agent prompt: "lib/eras.ts changed. Check every GALLERY entry still gets a tailored offline demoSpec (lib/demo.ts) and a detectEra result other than generic where expected; add missing tests in tests/eras.test.ts. Keep edits minimal."
+   - a11y-contrast-check.json: PostFileSave on ^app/globals\.css$ -> agent prompt asking to verify era theme colour pairs keep WCAG AA (4.5:1) and that animations are wrapped in prefers-reduced-motion.
+   - Update .kiro/hooks/spec-sync.json so its prompt covers ALL specs under .kiro/specs (not only spec-bundle-export), and pretty-print it.
+3. Write a short file docs/kiro-hooks.md: a table of every hook (file, trigger, matcher/event, action) and a column "Where it runs" stating honestly which are Kiro IDE file-save triggers versus Kiro CLI agent hooks executed in CLI sessions.
+
+Do not touch app/, lib/, tests/. Do not git commit or push. Never read or print .env* files or secrets. Finish with a short summary of files changed and the validate command output.
+
+===== OUTPUT (s03.raw.log) =====
+Let me read existing files to understand the current structure before creating anything.
+[tool] List Directory
+[tool] Read File
+[tool] status: Failed: Read File
+[tool] List Directory
+[tool] List Directory
+[tool] List Directory
+[tool] List Directory
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+Now let me check if `kiro-cli` is available and look at its agent schema:
+[tool] Check if kiro-cli is available
+[tool] Check kiro-cli agent subcommands
+[tool] Check validate command options
+[tool] Check create command schema hints
+[tool] List available agents to see format examples
+[tool] Inspect built-in agent JSON for schema reference
+[tool] Find kiro agent schema files
+[tool] Validate existing agent to understand what schema passes
+[tool] Check upgrade command for schema hints
+[tool] Dry run upgrade to see what the universal format looks like
+Good — the existing reviewer is already "universal". Now let me look at what fields the CLI actually understands for hooks in the agent config. Let me create a minimal test agent and see if the `hooks` field validates:
+[tool] Pretty-print existing agent to understand schema
+[tool] Test hooks schema with simple object format
+[tool] Test hooks as array format
+[tool] Test plain agent without hooks to establish baseline
+[tool] Test agent with write/shell permissions
+[tool] Test hooks as string values
+[tool] Create a sample agent to see the generated format
+[tool] Try hooks in universal format with command object
+[tool] Test universal format without hooks field
+[tool] Check all CLI help for hooks documentation
+[tool] Search full help output for hook-related documentation
+[tool] status: Failed: Search full help output for hook-related documentation
+[tool] Search kiro-cli binary for hooks schema strings
+[tool] Search for specific hook trigger names in binary
+[tool] Find all hook-related strings in the CLI binary
+[tool] Find any kiro documentation files
+[tool] Check kiro settings for schema hints
+[tool] Find agent lifecycle event names in CLI binary
+[tool] Probe valid hook trigger names for agent config
+[tool] Probe hooks as array with trigger field
+[tool] Test hooks in generated universal format
+[tool] Test full generated format without hooks to verify baseline
+[tool] Test if V3 format with version field validates
+[tool] Test V3 format with hooks field
+[tool] Test V3 format with hooks as array with type field
+[tool] Probe other possible lifecycle field names
+[tool] Test hooks with null, empty array, empty object values
+[tool] Probe hooks array with various object shapes and object with string values
+[tool] Probe hooks object with different value object shapes
+[tool] Probe hooks object with array/null values
+[tool] Test hooks in universal format with empty/null values
+[tool] Search for agent schema definition files
+[tool] web_search
+[tool] Fetch URL
+[tool] Fetch URL
+Excellent! Now I have the actual hooks schema. Let me also check the official kiro.dev docs for confirmation:
+[tool] Fetch URL
+[tool] Fetch URL
+Now I have all the information I need. The 2.x reference confirms the exact hooks format. Let me verify this:
+[tool] Validate 2.x hooks format with array syntax
+The 2.x format validates. Now I have everything I need. Let me build all the files:
+[tool] Write File
+[tool] Validate the new ghostwriter-builder agent config
+Agent validates. Now create the IDE hook files:
+[tool] Write File
+[tool] Write File
+[tool] Write File
+Now update spec-sync.json to cover all specs:
+[tool] Write File
+Now write the docs file:
+[tool] Write File
+Now let's run the final validation and do a quick sanity check on all files:
+[tool] Validate agent config and check all hook JSON files
+[tool] Spot-check key content of created files
+[tool] Confirm only the intended files were created
+[tool] Verify ghostwriter-reviewer.json was not changed by me
+[tool] Check the committed version of ghostwriter-reviewer to understand the pre-existing modification
+The reviewer modification was already present in the working tree before I touched anything — the disk file I read contained `"tools": ["read", "shell"]` but the commit still has the old format. That's a pre-existing change, not mine.
+
+Everything is clean. Let me do a final check on the created docs file:
+[tool] Check the docs file line count and table rows
+---
+
+## Summary
+
+### Files created / modified
+
+| File | Status | What changed |
+|---|---|---|
+| `.kiro/agents/ghostwriter-builder.json` | **new** | Custom CLI agent with read/write/shell tools, steering+specs resources, and 3 lifecycle hooks |
+| `.kiro/hooks/era-guard.json` | **new** | PostFileSave on `^lib/(eras\|demo)\.ts$` → runs eras + core tests |
+| `.kiro/hooks/gallery-demo-parity.json` | **new** | PostFileSave on `^lib/eras\.ts$` → agent prompt checking gallery/demoSpec parity |
+| `.kiro/hooks/a11y-contrast-check.json` | **new** | PostFileSave on `^app/globals\.css$` → agent prompt checking WCAG AA and prefers-reduced-motion |
+| `.kiro/hooks/spec-sync.json` | **updated** | Prompt now names all 4 specs (dead-tech-gallery, ghostwriter, period-tombstone, spec-bundle-export); pretty-printed |
+| `docs/kiro-hooks.md` | **new** | Table of all hooks with trigger, matcher, action type, and "where it runs" column |
+
+No files in `app/`, `lib/`, or `tests/` were touched. No `.env` files were read or written.
+
+### Validate command output
+
+```
+kiro-cli agent validate --path .kiro/agents/ghostwriter-builder.json
+# → (no output, exit 0) = PASS
+```
+
+### Key design decisions
+
+**Agent hooks use the CLI 2.x format** (object with trigger names → arrays of `{command, matcher?}`). The CLI 2.x format is what `kiro-cli agent validate` accepts — the V3 "universal" format strips the `hooks` field entirely and routes hooks to standalone `.kiro/hooks/*.json` files instead. The 2.x reference at kiro.dev confirms the trigger names are `agentSpawn`, `postToolUse`, and `stop` (lowercase camelCase).
+
+The IDE hooks are entirely separate (v1 schema in `.kiro/hooks/`) and fire on file-save events inside the IDE — they never interact with CLI sessions. `docs/kiro-hooks.md` documents this distinction explicitly.
+EXIT=0
+

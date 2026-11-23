@@ -1,0 +1,38 @@
+# Kiro CLI session log: Round 2 spec authoring (proof-of-resurrection, aws-afterlife, fresh-graveyard) — stopped by the monthly limit
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: kiro_default (V3 engine, spec mode)
+# Command: kiro-cli chat --v3 --mode spec --no-interactive --trust-all-tools --trust-workspace "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT =====
+GhostWriter repo. Read docs/submission/winnability.md (a harsh judge-style review), .kiro/steering/*.md (including the new aws-target.md, pbt.md and the manual pitch.md), the existing specs under .kiro/specs/, lib/*.ts and app/components/*.tsx.
+
+This session = SPEC AUTHORING for the three highest-impact improvements from the review. Author three new specs in the same format as .kiro/specs/resurrection-polish (requirements.md with EARS criteria numbered x.y; design.md with a ```mermaid diagram, TypeScript signatures, data models, error handling, and a "Correctness Properties" section listing properties that will be checked with fast-check, each linked to requirement ids; tasks.md with "- [ ] N." tasks, sub-bullets and "_Requirements: x.y_" lines, 8-14 tasks, final verify task). Keep lib/ pure and the offline demo working with no API key.
+
+Spec 1: .kiro/specs/proof-of-resurrection/  — "Behaviour survives the runtime."
+  - Extend the Spec model with `properties: { id, title, statement, requirements: string[], arbitraries: string, check: string }[]` (a behavioural contract: correctness properties extracted from the dead artifact, e.g. guestbook: "every stored entry is HTML-escaped when rendered", "entries are listed newest-first", "the visitor counter never decreases"). Update SpecSchema, specJsonSchema (OpenAI strict schema) and demoSpec together (steering rule), and the LLM prompt in lib/prompt.ts to ask for 3-5 properties.
+  - Render them in design.md as a "## Correctness Properties" section (Kiro-style), and add `tests/properties.test.ts` + `fast-check` devDependency to every generated starter (TypeScript stacks; for python-fastapi generate hypothesis tests instead).
+  - UI: a new "🧪 Contract" tab listing each property with its EARS links, plus a "Proof of Resurrection" panel that, for gallery entries, actually RUNS the properties in the browser with fast-check against a small pure reference implementation of the reborn core (lib/reborn/*.ts, one tiny pure module per gallery entry that has a reference core) and shows "✓ N runs passed" per property. Only claim "verified" for properties that really ran.
+  - GhostWriter's own tests: convert the existing hand-rolled "property-style" loops to real fast-check properties (sanitised paths never contain "..", detectEra never throws and returns a known Era, every gallery entry's demo spec parses with SpecSchema, every demo property references an existing requirement id).
+Spec 2: .kiro/specs/aws-afterlife/  — sponsor fit.
+  - New starter stack option "aws-sam" ("AWS serverless: Lambda + DynamoDB + HTTP API (SAM)"). Generated files: template.yaml (AWS::Serverless::Function nodejs24.x with HttpApi events, AWS::Serverless::SimpleTable, ScheduleV2 when the dead tech had cron/batch behaviour, DynamoDBCrudPolicy, no account ids, no hard-coded region), src/handler.ts, README with `sam build && sam deploy --guided`, plus the properties test.
+  - A pure lib/aws.ts mapping dead components to AWS services ("CGI script -> Lambda", "flat file / guestbook.txt -> DynamoDB", "cron -> EventBridge Scheduler", "FTP upload -> S3", "Parse Cloud Code -> Lambda", "Yahoo Pipes module -> Step Functions state") rendered as an "AWS afterlife" table in design.md and in the Before/After view.
+  - Use the AWS Documentation MCP server (aws-docs) and/or the installed aws-sam power to confirm resource property names before writing the design; cite the doc URLs in design.md.
+  - Validation: a test that parses every generated template.yaml (YAML parse with CloudFormation intrinsic tags tolerated) and checks required keys; optionally cfn-lint if installed (document how).
+Spec 3: .kiro/specs/fresh-graveyard/  — innovation + impact.
+  - Replace the crowded gallery entries Clippy, MySpace and Google Reader with fresher sunset platforms: Parse.com Cloud Code (2011-2017, "Facebook shut it down; thousands of apps had a year to migrate"), Yahoo Pipes (2007-2015), Pebble watchface (2013-2016). Keep GeoCities, Winamp, Flash, ICQ, WAP Snake. Each new entry needs an authentic snippet, era (map to existing Era union: Parse -> early-2000s or add a new "web-2.0" era with its own tombstone theme if you think it is worth it), tailored demo spec, reference core + properties for the proof panel (at least Parse, Yahoo Pipes, GeoCities, WAP Snake must have runnable proofs).
+  - Reframe the hero copy around platform sunsets ("When a platform dies, its behaviour shouldn't."), and make Parse.com the first card.
+  - Carry over three fixes that were lost in a machine restore: (a) every detectEra keyword uses word-boundary matching (wap must not match "swap", mso only as /\bmso[A-Z]/ on the original text, flash/snake/wml/swf/icq/nokia whole-word); (b) in Abandoned-idea mode with no gallery match the tombstone uses the generic era; (c) the header .badge never wraps (white-space:nowrap; header wraps under 600px).
+Do not modify app/, lib/ or tests/ in this session. Do not git commit or push. Never read or print .env* files or secrets. End with a short summary listing the files created.
+
+===== OUTPUT (r2-s12-try1.raw.log) =====
+[ERROR] [KRS] HTTP 400 requestId=f0530ba6-5e12-42a6-b146-363cfa6a2749 body={"__type":"com.amazon.kiro.runtimeservice#ServiceQuotaExceededException","message":"You have reached the limit.","reason":"MONTHLY_REQUEST_COUNT"}
+Error: You've reached your monthly usage limit. Please return next month to continue building. (Request ID: 94f614c8-d061-4bc1-bc92-09a8d57af6c6) (code -32000): {"errorType":"UsageLimitReachedError","retryErrorType":"CLIENT_ERROR","requestId":"94f614c8-d061-4bc1-bc92-09a8d57af6c6","actions":["upgradePlan"]}
+
+===== NOTE (s12-note.txt) =====
+Session 12 was attempted with: kiro-cli chat --v3 --mode spec --no-interactive --trust-all-tools --trust-workspace "<prompt above>"
+It failed immediately with the account's monthly limit:
+[ERROR] [KRS] HTTP 400 ... {"__type":"com.amazon.kiro.runtimeservice#ServiceQuotaExceededException","message":"You have reached the limit.","reason":"MONTHLY_REQUEST_COUNT"}
+Error: You've reached your monthly usage limit. Please return next month to continue building. (code -32000): {"errorType":"UsageLimitReachedError","retryErrorType":"CLIENT_ERROR","actions":["upgradePlan"]}
+`/usage` just before: "Estimated Usage | resets on 2026-12-01 | KIRO FREE  Credits (50.00 of 50 covered in plan), 100.0%". The separately redeemed Kiroween bonus credits were not applied to this CLI login. Kiro work stopped here.
+

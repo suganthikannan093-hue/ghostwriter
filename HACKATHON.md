@@ -22,6 +22,9 @@
 
 ## Demo script (≈2:45)
 
+> Superseded by [docs/submission/video-script.md](docs/submission/video-script.md). Devpost draft: [docs/submission/devpost.md](docs/submission/devpost.md). Winnability review: [docs/submission/winnability.md](docs/submission/winnability.md).
+
+
 1. **0:00–0:20** Hook: "Every dev has a graveyard of dead side projects and dead tech." Show a 1999 guestbook snippet.
 2. **0:20–1:05** Paste it in *Dead tech* mode → Resurrect (live gpt-4o-mini). Tombstone + epitaph, requirements.md with EARS, tasks.md.
 3. **1:05–1:30** Starter code tab: file tree with the orange `.kiro/` files; download the zip.

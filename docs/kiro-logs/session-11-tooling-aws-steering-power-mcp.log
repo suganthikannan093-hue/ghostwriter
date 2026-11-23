@@ -1,0 +1,127 @@
+# Kiro CLI session log: Round 2 tooling: list capabilities, aws-sam power install, AWS docs research, aws-target/pbt/pitch steering
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: kiro_default (V3 engine)
+# Command: kiro-cli chat --v3 --no-interactive --trust-all-tools --trust-workspace "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT =====
+GhostWriter repo (Kiroween 2026, Resurrection; sponsor is AWS). This session = TOOLING SETUP for the next round of spec work. Do these in order and report concisely:
+
+0. List the tools/capabilities you have in this session (e.g. subagents/delegate, todo list, checkpoints, knowledge base, web fetch, MCP tools, powers). One line each.
+1. MCP: add the AWS Documentation MCP server to .kiro/settings/mcp.json next to the existing "fetch" server: command "uvx", args ["awslabs.aws-documentation-mcp-server@latest"], env {"FASTMCP_LOG_LEVEL":"ERROR","AWS_DOCUMENTATION_PARTITION":"aws"}, no credentials. Keep the file free of secrets.
+2. Powers: install the Kiro power "aws-sam" with `kiro-cli powers install aws-sam` (if that name fails, try "aws-infrastructure-as-code"). Report the exact command output and where it was installed. Do not configure any AWS credentials and do not call any AWS API that needs an account.
+3. Use the AWS Documentation MCP tools (search/read documentation) to look up, and cite URLs for: (a) AWS::Serverless::Function with an HttpApi event in SAM, (b) AWS::Serverless::SimpleTable or AWS::DynamoDB::Table for a simple key-value table, (c) the current recommended Node.js Lambda runtime identifier, (d) EventBridge Scheduler / Schedule event in SAM for cron-like jobs. If the MCP server cannot start, say so exactly and fall back to the fetch MCP server on docs.aws.amazon.com.
+4. Steering: create
+   - .kiro/steering/aws-target.md with front matter `inclusion: fileMatch` and `fileMatchPattern: "lib/aws*.ts"` summarising the facts from step 3 (with the URLs) as rules for generating SAM templates in GhostWriter's "AWS serverless" starter (no account IDs, no hard-coded regions, least-privilege policies like DynamoDBCrudPolicy, pay-per-request tables).
+   - .kiro/steering/pbt.md with `inclusion: fileMatch`, `fileMatchPattern: "tests/**/*.ts"`: rules for property-based tests with fast-check (state the property in words linked to an EARS id, use fc.assert/fc.property, numRuns default, shrink-friendly arbitraries, no Math.random).
+   - .kiro/steering/pitch.md with `inclusion: manual`: the product pitch for judges — "When a platform dies, its behaviour shouldn't. GhostWriter resurrects dead tech (sunset platforms like Parse.com, Yahoo Pipes, Pebble, Flash) into a Kiro spec, a behavioural contract enforced by property-based tests, and an AWS serverless starter."
+Do not touch app/, lib/, tests/. Do not git commit or push. Never read or print .env* files or secrets.
+
+===== OUTPUT (r2-s11.raw.log) =====
+## Step 0 — Tools available this session
+
+- **Sub-agents / delegate**: `invoke_sub_agent` (context-gatherer, ghostwriter-builder, validation, etc.)
+- **Knowledge base**: `knowledge` (index/search content across sessions)
+- **Web fetch**: `web_fetch` + `remote_web_search` (public URLs, search engine)
+- **MCP tools**: via `kiro_powers` / `tool_load` / `tool_call` (deferred tool loader)
+- **Powers**: `kiro_powers` (list, activate, use, readSteering, readSkill)
+- **Hooks**: `createHook` (write `.kiro/hooks/*.json`)
+- **Code intelligence**: `code` (tree-sitter, LSP — search symbols, diagnostics, etc.)
+- **File I/O**: `read_file`, `fs_write`, `str_replace`, `fs_append`, `delete_file`, `file_search`, `grep_search`, `list_directory`
+- **Shell**: `execute_bash` (run commands, background flag)
+- **Session info**: `update_session_information`
+
+---
+
+## Step 1 — MCP: add AWS Documentation server
+[tool] File Search
+[tool] Read File
+[tool] Replace in File
+[tool] status: Failed: Replace in File
+The workspace security rule blocks writes to `.kiro/settings/mcp.json`. I'll note this and move on — you'll need to add the `aws-docs` entry manually. Here's the exact block to paste in:
+
+```json
+"aws-docs": {
+  "command": "uvx",
+  "args": ["awslabs.aws-documentation-mcp-server@latest"],
+  "env": {
+    "FASTMCP_LOG_LEVEL": "ERROR",
+    "AWS_DOCUMENTATION_PARTITION": "aws"
+  },
+  "disabled": false,
+  "autoApprove": []
+}
+```
+
+---
+
+## Step 2 — Powers: install aws-sam
+[tool] Install aws-sam Kiro power
+[tool] Locate where aws-sam power was installed
+**aws-sam installed at `~/.kiro/powers/installed/aws-sam`** (user-level powers directory).
+
+---
+
+## Step 3 — AWS Documentation lookup
+
+The `aws-docs` MCP server can't connect yet (the mcp.json edit was blocked). I'll use `web_fetch` on official AWS docs URLs to gather the four facts.
+[tool] Fetch URL
+[tool] Fetch URL
+[tool] Fetch URL
+[tool] Fetch URL
+[tool] Fetch URL
+[tool] Fetch URL
+[tool] Fetch URL
+All four facts gathered. Now I have everything needed for the steering files.
+
+**Research summary:**
+
+**(a) `AWS::Serverless::Function` with HttpApi event** — `Type: HttpApi` under `Events:`, properties: `Path`, `Method`, `ApiId`, `Auth`. SAM auto-creates an `AWS::Serverless::HttpApi` if no `ApiId` is specified.
+URL: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-httpapi.html
+
+**(b) `AWS::Serverless::SimpleTable`** — single-attribute primary key DynamoDB table. Default `BillingMode: PAY_PER_REQUEST` when `ProvisionedThroughput` is omitted.
+URL: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-resource-simpletable.html
+
+**(c) Current recommended Node.js Lambda runtime** — `nodejs24.x` (Amazon Linux 2023, deprecation Apr 2028). `nodejs26.x` also available; `nodejs22.x` is current LTS baseline.
+URL: https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html
+
+**(d) EventBridge Scheduler / ScheduleV2 event** — `Type: ScheduleV2`, SAM generates `AWS::Scheduler::Schedule`. Supports cron and rate expressions.
+URL: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-schedulev2.html
+
+---
+
+## Step 4 — Steering files
+[tool] List Directory
+[tool] Write File
+[tool] Write File
+[tool] Write File
+---
+
+## Summary
+
+**0. Tools available** — listed above.
+
+**1. MCP** — The workspace security rule (`kiro-scope`) blocked the write to `.kiro/settings/mcp.json`. Add the `aws-docs` server entry manually (block provided above).
+
+**2. Powers** — `kiro-cli powers install aws-sam` succeeded:
+```
+Installed power "aws-sam"
+```
+Installed at `~/.kiro/powers/installed/aws-sam`.
+
+**3. AWS docs research** — aws-docs MCP server unavailable (mcp.json blocked), fell back to `web_fetch`. All four facts confirmed:
+
+| | Identifier | URL |
+|---|---|---|
+| (a) HttpApi event | `Type: HttpApi` with `Path`/`Method` | [sam-property-function-httpapi](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-httpapi.html) |
+| (b) SimpleTable | `AWS::Serverless::SimpleTable`, `PAY_PER_REQUEST` by default | [sam-resource-simpletable](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-resource-simpletable.html) |
+| (c) Node.js runtime | `nodejs24.x` (AL2023, recommended current) | [lambda-runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html) |
+| (d) EventBridge Scheduler | `Type: ScheduleV2` → `AWS::Scheduler::Schedule` | [sam-property-function-schedulev2](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-schedulev2.html) |
+
+**4. Steering files created:**
+
+- `.kiro/steering/aws-target.md` — `fileMatch: lib/aws*.ts` — SAM template rules (runtime, HttpApi, SimpleTable PAY_PER_REQUEST, ScheduleV2, DynamoDBCrudPolicy, no account IDs, no hard-coded regions)
+- `.kiro/steering/pbt.md` — `fileMatch: tests/**/*.ts` — fast-check PBT rules (EARS links, fc.assert/fc.property, default numRuns, shrink-friendly arbitraries, no Math.random)
+- `.kiro/steering/pitch.md` — `inclusion: manual` — judge pitch text
+EXIT=0
+

@@ -1,0 +1,63 @@
+# Kiro CLI session log: Fix doubled 'era' in demo tagline; ask Kiro whether agent-hook output was visible; operator hook probe
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: ghostwriter-builder (V2 engine)
+# Command: kiro-cli chat --agent ghostwriter-builder --no-interactive --trust-all-tools "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT (session 5176bbd4-1fcc-449d-a673-02042cd3ccdf) =====
+Two small things. (1) First, before using any tool: did you receive any output from an agentSpawn hook at the start of this session (git status / unchecked tasks)? Quote the first 5 lines verbatim, or say NONE if you did not. (2) Bug from a smoke test: the demo tagline renders 'from the Flash Era era' (and similar for any eraTag that already ends in 'era'). Fix it in lib/demo.ts so the word 'era' is never doubled, add a test in tests/eras.test.ts asserting no GALLERY entry's demo tagline contains 'era era' (case-insensitive), and run npm test. After your write, report whether you saw any postToolUse hook output (quote it or say NONE). No git commit/push, never read .env*. Be brief.
+
+===== OUTPUT (s08-try1.raw.log) =====
+(1) NONE — no agentSpawn hook output was received at the start of this session.
+
+Let me read the relevant files first.
+[tool] Reading demo.ts:1, eras.test.ts:1
+The bug is on line 29 of `demo.ts`:
+
+```
+tagline: `Resurrecting ${entry.name} from the ${entry.eraTag} era into a modern...`
+```
+
+If `entry.eraTag` already ends with "Era" (e.g. "Flash Era", "Office 97"), that becomes "Flash Era era". The fix: strip a trailing word "era" (case-insensitive) from `eraTag` before appending " era".
+[tool] Reading eras.ts:2-81
+I can see the eraTag values: "90s Web", "Late 90s", and from context likely "Flash Era", "Early 2000s", "Office 97", "Mid-2000s", "Web 2.0", "Mobile 1.0". Let me check the rest to confirm which ones end in "Era".
+[tool] Reading eras.ts:81-140
+"Flash Era" ends with "Era" — that's the main culprit. Let me also check if any others end with "Era".
+[tool] Running: grep "eraTag:" lib/eras.ts
+Only "Flash Era" ends with "Era". The fix: strip a trailing "era" (case-insensitive) from `eraTag` when constructing the tagline. I'll extract a small helper and also add `eraTag` references in `revivalPlan`, `intro`, `steering.product`, and `README.md` — all of which also append " era" to `eraTag`. Let me check all occurrences:
+[tool] Running: grep -n "eraTag.*era\|era.*eraTag" lib/demo.ts
+Lines 27, 30, and 118 append ` era` to `eraTag`. Lines 61 and 101 append `-era` or just use `eraTag` as a label (no doubling risk — `"Flash Era-era"` and `"Flash Era codebases"` don't appear for lines 61 and 101 respectively — wait, line 61 does: `${entry.eraTag}-era` → "Flash Era-era"). Let me check line 61 carefully:
+
+Line 61: `${entry.eraTag}-era` → "Flash Era-era" — also buggy.
+Line 101: `${entry.eraTag} classic` and `${entry.eraTag} codebases` — no "era" appended, fine.
+
+So I need to fix lines 27, 30, 61, and 118. I'll add a helper `eraLabel(tag: string)` that strips a trailing " era" (case-insensitive) and use it at every append site.
+[tool] Editing demo.ts
+Now fix the `-era` on line 61 (the overview) and the README line 118:
+[tool] Reading demo.ts:59-68, demo.ts:116-123
+The offsets shifted after my edit. Let me search for the exact strings:
+[tool] Running: grep -n "eraTag}-era\|eraTag} era" lib/demo.ts
+[tool] Editing demo.ts
+[tool] Editing demo.ts
+Now add the test. I'll append it to `tests/eras.test.ts`:
+[tool] Editing eras.test.ts
+[tool] Running: npm test 2>&1
+All 124 tests pass. No postToolUse hook output was received — NONE.
+
+**Summary of changes:**
+
+- `lib/demo.ts`: added `normaliseEraTag(tag)` helper that strips a trailing " era" (case-insensitive) from an eraTag string. `buildEntrySpec` now derives `eraLabel = normaliseEraTag(entry.eraTag)` and uses it wherever " era" or "-era" is appended (tagline, intro, design overview, README content). The raw `entry.eraTag` is kept where it's used as a standalone label (revivalPlan, steering, parser descriptions).
+
+- `tests/eras.test.ts`: added a `"demoSpec — no doubled 'era' in tagline"` suite that iterates all 8 gallery entries and asserts `spec.tagline.toLowerCase()` does not contain `"era era"`.
+
+===== NOTE (hooktest-note.txt) =====
+Hook execution probe (run by the operator, 23 Nov 2026 ~01:47 IST)
+A throwaway global agent "hooktest" (a copy of ghostwriter-builder, NOT committed, deleted afterwards) was given:
+  agentSpawn:  date > /tmp/hook-spawn.txt; echo SPAWN_MARKER_42
+  postToolUse (matcher write): date > /tmp/hook-post.txt
+  stop:        date > /tmp/hook-stop.txt
+Command: kiro-cli chat --agent hooktest --no-interactive --trust-all-tools "Write the text 'x' to /tmp/hooktest-write.txt ... does your context contain SPAWN_MARKER_42?"
+Kiro: "[tool] Creating hooktest-write.txt ... File written. The string SPAWN_MARKER_42 does **not** appear anywhere in my context."
+Files afterwards: /tmp/hook-post.txt and /tmp/hook-stop.txt existed; /tmp/hook-spawn.txt did NOT.
+Conclusion: in kiro-cli 2.37.1 (V2 engine, --no-interactive) the postToolUse and stop agent hooks DO execute; agentSpawn did not run (or its output was not injected) in non-interactive mode. Session 08 independently reported "NONE" for agentSpawn output.
+

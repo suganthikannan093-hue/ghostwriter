@@ -1,0 +1,51 @@
+# Kiro CLI session log: Smoke-test fix: word-boundary era keywords ('swap' matched 'wap')
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: ghostwriter-builder (V2 engine)
+# Command: kiro-cli chat --agent ghostwriter-builder --no-interactive --trust-all-tools "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT (session ba1d7185-ae51-4731-b8f8-423eaeee3dce) =====
+Smoke-test bug: the 'Abandoned notes' sample (plant swap app) renders a WAP-era tombstone because detectEra in lib/eras.ts matches 'wap' inside 'swap'. Other substring risks remain: 'mso' (e.g. 'Thomson'), 'flash' ('flashcard', 'flashlight'), 'snake' ('snake_case'), 'wml', 'swf', 'icq', 'nokia'. Make every keyword in detectEra word-boundary/tag-aware (e.g. /\bwap\b/, /\bmso[a-z]/ for Office VBA constants), keep all GALLERY era tests passing, and add negative tests in tests/eras.test.ts for: the abandoned-notes sample text from GhostWriter.tsx SAMPLES, 'swap meet', 'Thomson Reuters', 'flashcard app', 'snake_case variables' -> all 'generic'. Also, in app/components/GhostWriter.tsx, when mode is 'idea' and there is no gallery match, use the 'generic' era (dead-tech styling only applies to dead tech). Update .kiro/specs/resurrection-polish (add one requirement criterion + one task, marked [x] when done). Run npm test, npm run typecheck, npm run lint. No git commit/push, never read .env*. Be brief.
+
+===== OUTPUT (s09-try1.raw.log) =====
+Let me read the relevant files first.
+[tool] Reading eras.ts:1, GhostWriter.tsx:1, eras.test.ts:1
+Now I can see all the issues clearly. Let me identify what needs fixing:
+
+1. **`wap`** — matches `swap` (bare substring)
+2. **`mso`** — matches `Thomson`, `customize`, etc. (bare substring — needs `mso[A-Z]` pattern for VBA constants)
+3. **`flash`** — matches `flashcard`, `flashlight`
+4. **`snake`** — matches `snake_case`
+5. **`wml`** — could match `wmlish` (unlikely but guard it)
+6. **`swf`** — could match `swf` in longer tokens
+7. **`icq`** — could match inside words
+8. **`nokia`** — unlikely but let's make it word-boundary safe
+9. **GhostWriter.tsx** — `idea` mode + no gallery match should use `"generic"` era
+
+Let me check which of these actually cause real false positives with the GALLERY snippets intact:
+[tool] Running: cd /workspace/ghostwriter && node -e " const { detectEra } = require('./lib/eras.ts'); " 2>&1 | head -5; echo "---"; node --input-type=module << 'EOF' // Quick check via tsx EOF npx tsx -e...
+Good — confirmed all the false positives. Now let me check the GALLERY snippets to make sure my fixes won't break them:
+[tool] Running: cd /workspace/ghostwriter && npx tsx -e " import { GALLERY } from './lib/eras.ts'; for (const e of GALLERY) { const t = e.snippet.toLowerCase(); // Check all problem keywords const hits: s...
+[tool] Running: cd /workspace/ghostwriter && npx tsx -e " import { GALLERY } from './lib/eras.ts'; for (const e of GALLERY) { const t = e.snippet; // Show context for problem keywords const keywords = ['m...
+Now I have the full picture. Here's my fix strategy:
+
+- **`wap`** → `/\bwap\b/` (word boundary — `swap` has no word boundary before `wap`)
+- **`mso`** → `/\bmso[A-Z]/` (Office VBA constants always start `msoAnimation`, `msoMode`, etc. — `Thomson` has `mso` preceded by letters, no word boundary... actually `\bmso` works since `mso` in `Thomson` has no word boundary)
+- **`flash`** → `/\bflash\b/` (word boundary — `flashcard`/`flashlight` don't have boundary after)... wait: `flashcard` = `flash` + `card`, no boundary after `flash`. `/\bflash\b/` would NOT match `flashcard`. ✓ And `FlashGame` — `\bflash\b` is case-insensitive, `flashgame` has no boundary after `flash`. Need to verify the gallery uses `flash` as a standalone word.
+- **`snake`** → `/\bsnake\b/` (word boundary — `snake_case` has `_` after, which IS a word boundary char... wait `_` is `\w`, so `snake_` has no boundary between `snake` and `_`). Actually `\b` is between `\w` and `\W`. `snake_case`: `e` and `_` are both `\w`, so NO `\b` between them. So `/\bsnake\b/` correctly rejects `snake_case`. ✓
+- **`wml`** → `/\bwml\b/` (safe, unlikely to appear in other words)
+- **`swf`** → `/\bswf\b/` (safe)
+- **`icq`** → `/\bicq\b/` (safe — `ICQ/AIM` has `/` after which is `\W`)
+- **`nokia`** → `/\bnokia\b/` (safe)
+
+Let me verify flash in the gallery snippet:
+[tool] Running: cd /workspace/ghostwriter && npx tsx -e " // Test all word boundary regexes against actual gallery text and false positives const tests = [ // [text, regex, shouldMatch] ['macromedia flash...
+But wait — the WAP gateway uses `WAPFORUM` in the snippet. The current code matches `wap` via `t.includes("wap")` which catches `wapforum`. With `/\bwap\b/i`, `WAPFORUM` won't match. Let me check how the wap-snake snippet currently triggers WAP:
+[tool] Running: cd /workspace/ghostwriter && npx tsx -e " import { GALLERY } from './lib/eras.ts'; const e = GALLERY.find(x => x.id === 'wap-snake')!; const t = e.snippet.toLowerCase(); // What does the s...
+`wap` appears as `WAP gateway` (word boundary: `WAP` followed by space) and `wap.operator` (followed by `.`). Both pass `/\bwap\b/i`. The `WAPFORUM` occurrences don't need to match since we have other `wap` matches. 
+
+Now I also need to handle `wml` with word boundary — the deck/card guard already uses `t.includes("wml")`. That needs updating too. Let me now write the fixed `detectEra` and also fix GhostWriter.tsx:
+
+===== NOTE (s09-note.txt) =====
+NOTE (restore): after this session the build machine was restored from an earlier snapshot. Only Kiro's first edit (the word-boundary rewrite of detectEra in lib/eras.ts) survived in the session record. It was re-applied verbatim in commit 8add053. The session's other edits were lost and have not been re-applied (Kiro hit its monthly limit): the negative tests in tests/eras.test.ts, the "idea mode with no gallery match → generic era" change in GhostWriter.tsx, and resurrection-polish criteria 2.9–2.10 and task 14. With the keyword fix alone, the "plant swap app" sample already resolves to the generic era.
+

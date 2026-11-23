@@ -1,21 +1,22 @@
-# 👻 GhostWriter — resurrect dead ideas into Kiro specs
+# 👻 GhostWriter: bring dead tech back to life as a Kiro spec
 
-**Live:** https://ghostwriter-suganthikannan093.vercel.app · **Demo video (85 s):** [docs/demo.mp4](docs/demo.mp4)
+**Live:** https://ghostwriter-suganthikannan093.vercel.app · Kiroween 2026 · **Resurrection** category · MIT
 
-Paste an abandoned idea, half-written notes, or a snippet of dead technology (a 1999 CGI guestbook, Winamp playlists, Flash…). GhostWriter brings it back as a **Kiro-ready project**:
+Pick a tombstone from the **Dead Tech Graveyard**: a 1999 GeoCities guestbook CGI, Winamp skins, a Macromedia Flash game, an ICQ buddy list, Clippy, a MySpace profile, Google Reader OPML, or WAP Snake. You can also paste your own dead code or notes. Press **Resurrect** and GhostWriter returns a **Kiro-ready modern project**:
 
-- `requirements.md` with user stories and **EARS** acceptance criteria (`WHEN … THEN … SHALL`)
-- `design.md` (overview, architecture with a mermaid diagram, components, data model, errors, testing)
-- `tasks.md` — checkbox implementation plan linked to requirement ids
-- `.kiro/steering/{product,tech,structure}.md` and a `.kiro/hooks/spec-sync.json` hook
-- a small **runnable starter** (Next.js, Node CLI or FastAPI) with a test
-- one-click **zip download** — open the folder in Kiro and start running tasks
+- a **period-styled tombstone** for the detected era (beveled 90s web, glossy 2000s aqua, Flash neon, Nokia LCD green), with *RIP born–died* and an epitaph
+- a side-by-side **Before / After** view: the dead remains next to the modern stack, its first tasks and the file tree
+- `requirements.md` with user stories and **EARS** acceptance criteria, `design.md` with a mermaid architecture, and `tasks.md` linked to requirement ids
+- `.kiro/steering/*`, a `spec-sync` hook and a small runnable starter (Next.js, Node CLI or FastAPI), downloadable as a zip that opens in Kiro
 
-Kiroween 2026 · **Resurrection** category · MIT licensed.
+Abandoned side-project notes work too ("Or try an abandoned idea").
 
-![input](docs/01-input.png)
-![requirements](docs/02-requirements-live.png)
-![code + .kiro](docs/04-code-kiro-folder.png)
+![Dead Tech Graveyard](docs/10-gallery.png)
+![Before / After](docs/12-before-after.png)
+
+| 90s web | 2000s aqua | Flash | WAP |
+| --- | --- | --- | --- |
+| ![](docs/tomb-geocities.png) | ![](docs/tomb-winamp.png) | ![](docs/tomb-flash.png) | ![](docs/tomb-snake.png) |
 
 ## Run it
 
@@ -29,7 +30,7 @@ No key? GhostWriter runs in **DEMO MODE** (badge in the header): a deterministic
 
 | Command | What |
 | --- | --- |
-| `npm test` | Vitest (sanitiser, renderers, demo flow, property-style path test) |
+| `npm test` | Vitest: 124 tests (sanitiser, renderers, bundle, rate limit, gallery/era accuracy, property-style tests) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit` |
 | `npm run build && npm start` | production on port 3300 |
 
@@ -44,31 +45,34 @@ flowchart LR
   K -- yes --> O[gpt-4o-mini strict JSON schema<br/>retry 429/5xx] --> P[SpecSchema.parse]
   K -- no --> D[demoSpec]
   P & D --> S[sanitize paths/dedupe/caps] --> UI
+  UI --> E[lib/eras.ts GALLERY + detectEra] --> T[era-styled tombstone + Before/After]
   UI --> M[lib/markdown.ts → Kiro docs + steering + hook] --> ZIP[JSZip download]
 ```
 
-- `app/components/GhostWriter.tsx` — input, samples, tombstone header, tabs, file tree, zip
+- `app/components/GhostWriter.tsx`: input, era-styled tombstone, tabs (requirements/design/tasks/starter code/Before-After), file tree, zip
+- `app/components/GalleryGrid.tsx`: the Dead Tech Graveyard, keyboard-operable cards
+- `lib/eras.ts`: 8 gallery entries (born/died, cause of death, era, snippet) and word-boundary `detectEra()`, pure and tested
 - `app/api/resurrect/route.ts` — `GET` mode, `POST` resurrect (400/401/422/502/503 errors)
 - `lib/schema.ts` zod + strict JSON schema · `lib/prompt.ts` · `lib/llm.ts` · `lib/safe.ts` · `lib/markdown.ts` · `lib/demo.ts`
 - One model call per resurrection (~10–15 s, a fraction of a cent on gpt-4o-mini). Notes are not stored. Model-written paths are sanitised (no `..`, no absolute paths, no `.kiro/` overrides).
 
-## How Kiro is used
+## How Kiro was used
 
-The repo's own [`/.kiro`](.kiro) directory (committed, not gitignored):
+Full write-up: **[docs/KIRO.md](docs/KIRO.md)**. Session transcripts: [docs/kiro-logs/](docs/kiro-logs/) (12 sessions). Hook reference: [docs/kiro-hooks.md](docs/kiro-hooks.md).
 
-| Kiro feature | File(s) | Purpose |
+| Kiro feature | File(s) | What it did here |
 | --- | --- | --- |
-| **Spec** | `.kiro/specs/ghostwriter/{requirements,design,tasks}.md` | GhostWriter's own spec: 4 requirements in EARS, design with mermaid, 7 tasks mapped to requirement ids |
-| **Steering** | `.kiro/steering/product.md`, `tech.md` (`inclusion: always`), `structure.md` (`inclusion: fileMatch`) | Product tone, token budget + retry rules, "change SpecSchema/specJsonSchema/demoSpec together" |
-| **Hooks** (v1 JSON, `PostFileSave`) | `test-on-save.json`, `lint-on-save.json`, `update-readme.json`, `schema-guard.json` | Run Vitest / ESLint on save; agent prompts keep README + tasks.md in sync and stop schema drift |
-| **Custom agent** | `.kiro/agents/ghostwriter-reviewer.json` | Read-only reviewer that checks EARS wording, task↔requirement links and secret-free starters |
-| **MCP** | `.kiro/settings/mcp.json` | `fetch` server so Kiro can read Kiro docs / format references while editing |
-| **Property-style test** | `tests/core.test.ts` | "Sanitised paths never contain `..`" across 200 generated paths |
+| **Specs** | `.kiro/specs/{dead-tech-gallery,period-tombstone,resurrection-polish,spec-bundle-export,ghostwriter}/` | Kiro authored (the first two in **CLI spec mode**) and implemented every dead-tech feature task by task. Requirements use EARS, designs include mermaid diagrams, and tasks are ticked |
+| **Steering** | always: `product.md`, `tech.md` · fileMatch: `structure.md`, `aws-target.md`, `pbt.md` · manual: `pitch.md` | Dead tech leads; demo mode covers every gallery entry; `lib/` stays pure; SAM and fast-check rules load only for matching files |
+| **Custom agents** | `.kiro/agents/ghostwriter-builder.json`, `ghostwriter-reviewer.json` | The builder implements tasks with scoped writes and denied `.env*` reads; the read-only reviewer's P1–P3 review became the `resurrection-polish` spec |
+| **Hooks** | 8 IDE `PostFileSave` hooks in `.kiro/hooks/`, plus CLI agent hooks (`postToolUse` runs Vitest, `stop` runs typecheck) | CLI hooks were verified to execute; IDE hooks fire in Kiro IDE |
+| **Powers** | AWS `aws-sam` power (installed by Kiro via `kiro-cli powers install`) | Bundled SAM tooling and CloudFormation steering for the planned AWS serverless starter |
+| **MCP** | `.kiro/settings/mcp.json`: `fetch` and the AWS Documentation MCP server | Docs lookups, with no credentials in the repo |
 
-And the product itself **outputs Kiro**: every resurrected zip contains `.kiro/specs/<slug>/`, `.kiro/steering/`, and a `spec-sync` hook, so the revived project is opened in Kiro and implemented task by task.
+GhostWriter also **outputs Kiro**: every resurrected zip contains `.kiro/specs/<slug>/`, `.kiro/steering/` and a `spec-sync` hook, so the revived project opens in Kiro ready for "Start task".
 
-> Hook format follows the current Kiro docs (`.kiro/hooks/*.json`, `"version": "v1"`, PascalCase triggers — IDE 1.0 / CLI V3). Older `.kiro.hook` files are the IDE 0.x format.
+> Hook format follows the current Kiro docs (`.kiro/hooks/*.json`, `"version": "v1"`, PascalCase triggers). Older `.kiro.hook` files are the IDE 0.x format.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

@@ -1,0 +1,103 @@
+# Kiro CLI session log: Spec authoring: dead-tech-gallery + period-tombstone specs, steering updates
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: kiro_default (V3 engine, spec mode)
+# Command: kiro-cli chat --v3 --mode spec --no-interactive --trust-all-tools --trust-workspace "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT =====
+You are working in the GhostWriter repo (Kiroween 2026, Resurrection category: "bring your favorite dead technology back to life"). Read .kiro/steering/*.md, .kiro/specs/*, lib/*.ts, app/components/GhostWriter.tsx, app/globals.css and tests/ first.
+
+Goal of THIS session: SPEC AUTHORING ONLY (no app code yet). Author two new Kiro specs that make Dead-tech mode the headline of the product:
+
+Spec A: .kiro/specs/dead-tech-gallery/{requirements.md,design.md,tasks.md}
+  - A "Dead Tech Graveyard" gallery on the home page: 6-8 cards of famous dead tech (e.g. GeoCities guestbook CGI, Winamp skins/playlists, Macromedia Flash game, ICQ/AIM buddy list, Clippy-style assistant, MySpace profile, RSS reader like Google Reader, WAP/Nokia Snake), each with era/year born-died, cause of death, an authentic-looking code/notes snippet. Clicking a card loads its snippet into the input in Dead-tech mode.
+  - Data lives in a pure module lib/eras.ts (no React), typed, unit-tested; dead-tech mode is the default selection.
+  - Offline demo mode must produce a tailored result for each gallery entry (deterministic, no API key): demoSpec should use the entry's name/era to produce a matching project name, epitaph and tasks.
+Spec B: .kiro/specs/period-tombstone/{requirements.md,design.md,tasks.md}
+  - Period-styled tombstone: the result header is styled by the detected era (90s web: Times/marquee-ish beveled grey; 2000s: glossy aqua; Flash era: neon vector; mobile/WAP: pixel LCD green), with RIP years and an epitaph. Era detection is a pure function lib/eras.ts detectEra(text) with keyword rules and a fallback.
+  - A "Before / After" tab: left = the original dead remains (pasted text, monospaced, era styled), right = what it becomes (modern stack summary, first 3 tasks, file tree). 
+  - Accessibility: era styles must keep WCAG AA contrast, respect prefers-reduced-motion, keyboard-operable gallery cards and tabs.
+
+Format rules (match existing specs in .kiro/specs/spec-bundle-export):
+  - requirements.md: Introduction, then numbered Requirements each with a User Story and Acceptance Criteria in EARS (WHEN ... THEN the system SHALL ...  / IF ... THEN ... SHALL / WHILE ... the system SHALL), numbered 1.1, 1.2 ...
+  - design.md: Overview, Architecture with a ```mermaid diagram, Components and Interfaces (TypeScript signatures), Data Models, Error Handling, Testing Strategy (include at least one property-style test).
+  - tasks.md: "# Implementation Plan" with checkbox tasks "- [ ] N. ..." each with sub-bullets of details and a "_Requirements: x.y_" line. Keep each spec to 8-12 tasks. Include a final task to run npm test, typecheck, lint and build.
+Also update .kiro/steering/structure.md (mention lib/eras.ts and that era data/rules stay pure and tested) and .kiro/steering/product.md (lead with dead tech; demo mode must cover every gallery entry). Keep steering files short.
+
+Constraints: do not modify app/ lib/ tests/ code in this session. Do not run git commit or git push. Never read or print .env* files or any secrets. When finished, print a short summary listing the files you created/changed.
+
+===== OUTPUT (s02.raw.log) =====
+Let me read all the relevant files first.
+[tool] List Directory
+[tool] Read File
+Let me continue reading the remaining files.
+[tool] List Directory
+[tool] List Directory
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] List Directory
+[tool] List Directory
+[tool] Read File
+[tool] Read File
+[tool] Read File
+Now let me read the lib files and the ghostwriter spec for more context:
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+[tool] Read File
+Now I have everything I need. Let me create all the spec files and updated steering files.
+[tool] Create spec directories
+Now writing all six spec files plus the two updated steering files:
+[tool] Write File
+[tool] Write File
+[tool] Write File
+Now Spec B — period-tombstone:
+[tool] Write File
+[tool] Write File
+[tool] Write File
+Now update the two steering files:
+[tool] Write File
+[tool] Write File
+Now verify everything was written correctly:
+[tool] Verify all spec files and steering files exist with content
+[tool] Spot-check ta<secret-redacted> links and requirement counts
+[tool] Confirm EARS criteria are present throughout both requirements files
+[tool] Confirm mermaid diagrams are present in both design docs
+[tool] Confirm final verification task exists in both specs
+All done. Here's a summary of every file created or changed.
+
+---
+
+## Files created
+
+### Spec A — `.kiro/specs/dead-tech-gallery/`
+
+| File | Contents |
+|---|---|
+| `requirements.md` | 5 requirements, 17 numbered EARS acceptance criteria covering the gallery grid, default mode, pure data module, per-entry demo, and accessibility |
+| `design.md` | Architecture mermaid diagram, TypeScript interfaces for `GalleryEntry` / `GalleryGrid`, data table of all 8 entries, error handling, 6-point testing strategy |
+| `tasks.md` | 9 tasks (1 = `lib/eras.ts` data, 2 = tests, 3 = demo extension, 4 = demo tests, 5 = `GalleryGrid` component, 6 = `GhostWriter` integration + default mode, 7 = CSS, 8 = dedupe SAMPLES, 9 = verify) |
+
+### Spec B — `.kiro/specs/period-tombstone/`
+
+| File | Contents |
+|---|---|
+| `requirements.md` | 5 requirements, 20 EARS acceptance criteria covering era-detected headers, WCAG AA colour contrast, Before/After tabs, pure `detectEra` function (keyword tables for all 4 eras), and keyboard operability |
+| `design.md` | Architecture mermaid diagram, `Era` type + `detectEra` signature, era keyword tables, era CSS theme table with contrast rationale, error handling, 5-point testing strategy including property-style no-throw test |
+| `tasks.md` | 9 tasks (1 = `detectEra` in `lib/eras.ts`, 2 = `detectEra` tests, 3 = CSS themes, 4 = state + detection wiring, 5 = tombstone header, 6 = Before/After tab structure, 7 = Before panel, 8 = After panel, 9 = verify) |
+
+## Files updated
+
+| File | Change |
+|---|---|
+| `.kiro/steering/product.md` | Leads with dead-tech as the headline; names all 8 gallery entries; states dead-tech mode is the default; adds the requirement that demo mode must cover every gallery entry with a tailored result |
+| `.kiro/steering/structure.md` | Added `lib/eras.ts` entry documenting that `GALLERY`, `Era`, and `detectEra` live there, must stay pure and tested, and that `tests/eras.test.ts` covers the era module |
+
+No files in `app/`, `lib/`, or `tests/` were touched.
+EXIT=0
+

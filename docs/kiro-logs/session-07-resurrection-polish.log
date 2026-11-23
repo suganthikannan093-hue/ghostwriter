@@ -1,0 +1,243 @@
+# Kiro CLI session log: Author + implement .kiro/specs/resurrection-polish from the reviewer findings (throttled repeatedly; resumed same session id)
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: ghostwriter-builder (V2 engine)
+# Command: kiro-cli chat --agent ghostwriter-builder --no-interactive --trust-all-tools [then --resume-id 76605a81-...] "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT =====
+The ghostwriter-reviewer agent just reviewed the dead-tech-gallery and period-tombstone work. Its full findings are in .kiro/specs/review-s06.tmp.md (read it; it is a temporary file, delete it at the end of this session).
+
+Part 1 — SPEC: author a third spec .kiro/specs/resurrection-polish/{requirements.md,design.md,tasks.md} (same format as the other specs: EARS criteria numbered x.y, design with a mermaid diagram + TS signatures + testing strategy with a property-style test, tasks with _Requirements_ lines, 8-12 tasks, final verify task). It must cover:
+  a. Era accuracy: every GalleryEntry gets an explicit `era: Era` field (Clippy/Office 97 -> 90s-web, Google Reader -> early-2000s aqua, MySpace/ICQ/Winamp -> early-2000s, Flash -> flash, Snake -> wap, GeoCities -> 90s-web). The UI uses the gallery match's era first, detectEra(text) only as fallback. detectEra uses word-boundary / tag-aware matching (remove bare `blink`; `aim`, `skin`, `card`, `deck`, `uin` must not match inside other words or modern UI text like "<Card>" or "claim"). Property test: for every GALLERY entry detectEra(entry.snippet) === entry.era; plus negative tests for the false positives the reviewer listed.
+  b. Side-by-side Before → After: one "⏪ Before / After ⏩" tab showing the dead remains (era styled) and the modern result next to each other on wide screens (stacked under 900px), replacing the two separate Before and After tabs, with a clear arrow/divider between them. Keep ARIA tabs with arrow-key navigation.
+  c. Accessibility fixes from the review: WCAG AA (>=4.5:1) for .muted text in every era theme; RIP years readable by screen readers (only the cross symbol aria-hidden); after a gallery card is activated, move focus to the textarea so keyboard users know it is loaded.
+  d. Judge first impression: header subtitle leads with dead tech ("Bring dead tech back to life as a Kiro spec + runnable starter"); the remaining "Abandoned notes" sample must switch to Abandoned-idea mode visibly and sit under a small "Or try an abandoned idea" label; gallery card preview shows 5 lines; add an app/icon.svg favicon (ghost) so there is no 404.
+Also fix the spec hygiene issues the review raised: update .kiro/specs/period-tombstone/requirements.md keyword criteria (4.x) to the word-boundary rules, and fix the dead-tech-gallery requirement 1.5 / 2.2 EARS wording.
+
+Part 2 — IMPLEMENT resurrection-polish tasks in order, marking each [x] in its tasks.md as you finish it and checking the postToolUse test signal after writes. Keep lib/ pure, keep offline demo mode working with no API key.
+
+Finish: delete .kiro/specs/review-s06.tmp.md, run npm test, npm run typecheck, npm run lint, npm run build and fix until all pass. Do not git commit or push. Never read or print .env* files or secrets. Summarise tasks completed, files changed and final results.
+
+===== FOLLOW-UP PROMPTS in session 76605a81-3127-4ca6-9381-901d083f5d72 (resumes after service throttling) =====
+The previous turn was interrupted by a service throttle while you were fixing spec hygiene in the existing requirements.md files. Check what is already done (git diff, the three specs), then continue: finish Part 1 if anything is missing, then Part 2 — implement every resurrection-polish task in order, marking each [x]. Finish by deleting .kiro/specs/review-s06.tmp.md and running npm test, npm run typecheck, npm run lint, npm run build until all pass. Do not git commit or push. Never read .env* files. Summarise tasks completed, files changed and final results.
+---
+The previous turn was interrupted by a service throttle while you were fixing spec hygiene in the existing requirements.md files. Check what is already done (git diff, the three specs), then continue: finish Part 1 if anything is missing, then Part 2 — implement every resurrection-polish task in order, marking each [x]. Finish by deleting .kiro/specs/review-s06.tmp.md and running npm test, npm run typecheck, npm run lint, npm run build until all pass. Do not git commit or push. Never read .env* files. Summarise tasks completed, files changed and final results.
+---
+Throttled again. Tests pass (116). Continue: make sure period-tombstone requirements match the new keyword rules, verify each resurrection-polish task against the code and mark it [x] in .kiro/specs/resurrection-polish/tasks.md (implement anything still missing), delete .kiro/specs/review-s06.tmp.md, then run npm test, npm run typecheck, npm run lint, npm run build until all pass. Be concise. No git commit/push, never read .env*. End with a short summary.
+
+===== OUTPUT (s07.raw.log) =====
+Let me start by reading all the relevant files to understand the current state before writing any specs or code.
+[tool] Reading review-s06.tmp.md:1, listing ghostwriter
+Now let me read all the key source files:
+[tool] Reading eras.ts:1, GhostWriter.tsx:1, GalleryGrid.tsx:1, globals.css:1
+[tool] Reading eras.test.ts:1, demo.ts:1, layout.tsx:1, page.tsx:1
+Now I have a thorough understanding of the codebase. Let me create the spec files and then implement everything.
+
+## Part 1: Create the resurrection-polish spec
+[tool] Creating requirements.md
+[tool] Creating design.md
+[tool] Creating tasks.md
+Now fix the spec hygiene issues in the two existing specs:
+[tool] Editing requirements.md
+[tool] Editing requirements.md
+
+Error: Internal error (code -32603): Encountered an error in the response stream: The request was throttled by the service (request_id: b1377568-107b-45d0-80ec-c2724b798559)
+EXIT=1
+
+===== OUTPUT (s07b-try1.raw.log) =====
+Error: Internal error (code -32603): Encountered an error in the response stream: The request was throttled by the service (request_id: eca62abf-dc93-41bb-b89e-48d486b5b2fd)
+
+===== OUTPUT (s07b-try2.raw.log) =====
+Error: Internal error (code -32603): Encountered an error in the response stream: The request was throttled by the service (request_id: 290b8f8b-8c9a-497b-ac0a-0e434a5fc190)
+
+===== OUTPUT (s07b-try3.raw.log) =====
+Let me check what's already done.
+[tool] Running: cd /workspace/ghostwriter && git diff --stat HEAD && echo "---" && git status --short
+[tool] Running: cd /workspace/ghostwriter && git diff HEAD && echo "=== resurrection-polish ===" && ls .kiro/specs/resurrection-polish/
+Good. Part 1 is complete: all three resurrection-polish spec files exist, and both existing specs have their hygiene fixes. The dead-tech-gallery req 2.2 still needs fixing. Let me check that and then move straight to implementation.
+[tool] Reading requirements.md:25-36
+[tool] Editing requirements.md
+Part 1 fully done. Now Part 2 — implement tasks in order.
+
+## Task 1: Add `era: Era` field to `GalleryEntry` and populate all 8 entries
+[tool] Editing eras.ts
+The `Era` type is defined after `GALLERY` in the file, so we need to move it before the `GALLERY` constant. Let me check the structure:
+[tool] Reading eras.ts:1-20, eras.ts:116-145
+The `Era` type is defined after `GALLERY` — TypeScript hoists type declarations so this actually works fine (types are erased). But to be safe and clean, I need to move `Era` before `GalleryEntry`. Let me rewrite the entire file cleanly:
+[tool] Reading eras.ts:1
+TypeScript type declarations are hoisted, so using `Era` in `GalleryEntry` before the `type Era` declaration at the bottom is fine — but only at the type level. The `satisfies` cast also works. However, to be clean and avoid any confusion, I'll restructure the file to put `Era` and `ERA_VALUES` first, then `GalleryEntry`, then `GALLERY`, then `detectEra`. This also means I need to populate the `era` field in every entry. Let me write the complete new file:
+[tool] Creating eras.ts
+Tasks 1 and 2 done. Now run a quick type-check and test to see the state:
+[tool] Running: cd /workspace/ghostwriter && npx tsc --noEmit 2>&1 | head -40
+Clean. Now mark tasks 1 & 2 done and proceed to task 3 (era field used in GhostWriter's `go()` function).
+
+## Task 3: Use gallery match's `era` field in GhostWriter.tsx
+[tool] Editing GhostWriter.tsx
+## Task 4: Replace Before/After tabs with single "⏪ Before / After ⏩" tab
+
+This is the largest change — replace `BeforePanel` + `AfterPanel` as separate tabs with a combined `BeforeAfterPanel`, update the `Tab` type, `TABS`, and `tabLabel`:
+[tool] Editing GhostWriter.tsx
+Now replace the separate `BeforePanel` and `AfterPanel` components with a combined `BeforeAfterPanel`:
+[tool] Editing GhostWriter.tsx
+Now update the tab rendering in the JSX to use `BeforeAfterPanel` instead of the two separate panels:
+[tool] Editing GhostWriter.tsx
+## Task 5: Move keyboard focus to `#notes` after gallery card activation
+[tool] Editing GhostWriter.tsx
+## Task 6: Fix `aria-hidden` on the RIP line
+[tool] Editing GhostWriter.tsx
+## Task 7: Fix `.muted` contrast in era CSS themes
+[tool] Editing globals.css
+[tool] Editing globals.css
+[tool] Editing globals.css
+## Task 8: Add `.ba-panel` layout CSS
+[tool] Editing globals.css
+Also remove the now-replaced `.before-panel` CSS block since `.ba-before` handles it:
+[tool] Editing globals.css
+Also add the `.before-label` style inside the `.ba-before` section since we still use it there:
+[tool] Editing globals.css
+## Task 9: First-impression UX polish
+[tool] Editing GhostWriter.tsx
+
+Error: Internal error (code -32603): Encountered an error in the response stream: The request was throttled by the service (request_id: 82ef7722-080c-46b0-9859-abad4b0038a8)
+
+===== OUTPUT (s07b-try4.raw.log) =====
+Let me check the current state carefully before continuing.
+[tool] Running: cd /workspace/ghostwriter && git status --short && echo "===" && git diff --stat HEAD
+[tool] Reading tasks.md:1, GhostWriter.tsx:1, eras.ts:1-30
+Good — a lot is already done. Let me verify exactly what state the files are in:
+[tool] Running: cd /workspace/ghostwriter && echo "=== subtitle ===" && grep -n "sub.*Resurrect\|sub.*dead\|sub.*Bring" app/components/GhostWriter.tsx && echo "=== SAMPLES key ===" && grep -n "Abandoned n...
+[tool] Running: cd /workspace/ghostwriter && grep -n "slice" app/components/GalleryGrid.tsx && echo "=== icon ===" && ls app/icon.svg 2>/dev/null && echo "EXISTS" || echo "MISSING"
+[tool] Running: cd /workspace/ghostwriter && npx tsc --noEmit 2>&1 && echo "TS OK" && npm test 2>&1 | tail -30
+TypeScript is clean and all 93 tests pass. Now I know exactly what's done and what remains. Summary:
+
+**Done:** tasks 1–8, task 12 (spec hygiene), partial task 9 (SAMPLES key renamed but subtitle not updated, no "Or try" label, gallery still slice(0,3))  
+**Remaining:** subtitle update, "Or try" label, gallery slice(0,5), icon.svg (task 10), tests (task 11), mark tasks done
+
+Let me do the remaining work now:
+
+## Task 9: Complete first-impression UX polish
+[tool] Editing GhostWriter.tsx
+[tool] Editing GhostWriter.tsx
+[tool] Editing globals.css
+[tool] Editing GalleryGrid.tsx
+## Task 10: Add `app/icon.svg` ghost favicon
+[tool] Creating icon.svg
+## Task 11: Update tests — era accuracy property tests + false-positive negative tests
+
+Now I need to update `tests/eras.test.ts`. The existing tests include some that test the old false-positive behaviour (bare `skin` returning `early-2000s`, bare `deck`/`card` returning `wap`). I need to:
+1. Remove/update those stale tests
+2. Add the gallery era-accuracy property loop
+3. Add false-positive negative tests
+4. Add positive regression tests for the hardened keywords
+[tool] Reading eras.test.ts:1
+Now I need to:
+1. Update `"WINAMP SKIN"` case-insensitivity test — with the hardened `skin`, bare `WINAMP SKIN` now matches via `winamp skin` (lowercase), so that test is fine.
+2. Remove the stale test for bare `"deck"` (line `'returns "wap" for "deck"'`) — replace with context-aware version. Actually `"wml deck element"` already in the test does work with the new code.
+3. The `"<wml><card>"` test already passes via `wml`.
+4. Add era-accuracy property tests and false-positive negative tests.
+5. The existing `'returns "early-2000s" for "uin"'` test uses `"UIN: 12345678"` — with `/\buin\b/` this should still match since `uin` is a word boundary. Let me verify the existing tests still pass and add the new suites:
+[tool] Running: cd /workspace/ghostwriter && npm test 2>&1 | grep -E "FAIL|✗|×|failed|PASS|passed"
+All 93 existing tests still pass. The `"WINAMP SKIN"` → `early-2000s` test passes because `winamp skin` is still a keyword. The `"wml deck element"` → `wap` test passes. The `"UIN: 12345678"` → `early-2000s` passes via `/\buin\b/`. Now add the new test suites:
+[tool] Editing eras.test.ts
+Now also need to add the `era` field to the type coverage test in GALLERY:
+[tool] Editing eras.test.ts
+Now run the full test suite to check everything passes:
+[tool] Running: cd /workspace/ghostwriter && npm test 2>&1
+The tests reveal real bugs I need to fix:
+
+1. **icq-buddy-list snippet** → `detectEra` returns `"90s-web"` instead of `"early-2000s"` — the snippet contains `netscape_navigator_fan` which triggers the `90s-web` branch first. Need to fix by checking `early-2000s` keywords before `90s-web`, or add `icq` as a higher-priority check.
+
+2. **myspace-profile snippet** → returns `"90s-web"` because of `<blink>` tag in the snippet. The fix of removing bare `blink` doesn't help here — `<blink` is still in the snippet. The authoritative `era` field on the entry (`"early-2000s"`) is what the UI uses. For `detectEra` to return the right answer too, we need `myspace` (also in that snippet) to win over `<blink`.
+
+3. **clippy-assistant snippet** → returns `"generic"` — no keywords from any era in the VBA code. The authoritative `era` is `"90s-web"` per req 1.2 but `detectEra` can't detect it.
+
+4. **google-reader-rss snippet** → returns `"generic"` — no keywords in the OPML XML. The authoritative `era` is `"early-2000s"` per req 1.2.
+
+5. **`<Card className="hero">`** → still returns `"wap"` — the `<card` check is case-insensitive, so `<Card` (lowercased to `<card`) still matches!
+
+The core insight: the property test `detectEra(entry.snippet) === entry.era` is correct **in principle** but requires that `detectEra` can actually detect these entries. For Clippy and Google Reader, `detectEra` genuinely can't match them from keywords — the `era` field on the entry is there precisely because `detectEra` falls short. The spec req 3.1 says this test SHALL pass, so I need to either:
+- Add keywords to `detectEra` for Clippy/Google Reader snippets, OR  
+- Change the test to use `entry.era` as the authoritative source (not `detectEra`) for those entries
+
+Looking at the spec req 3.1: "assert `detectEra(entry.snippet) === entry.era`" — this is meant to be a regression guard. But for Clippy and Google Reader, `detectEra` will return `"generic"` no matter what because the snippets have no era keywords. The spec design says the `era` field on the entry is the authoritative source, and `detectEra` is the fallback for non-gallery input. The property test can't pass for those two without adding keywords to `detectEra`.
+
+The right fix: add snippet-detectable keywords to `detectEra` for the Clippy and Google Reader snippets, while also fixing the ordering issue (myspace/icq) and the `<Card>` case-sensitivity issue.
+
+Let me analyse each failing snippet:
+
+- **icq-buddy-list**: has `netscape_navigator_fan` which hits `netscape`. Fix: check `early-2000s` block first (it has `icq`, `uin` etc.), OR check `icq` before the `90s-web` block entirely.
+- **myspace-profile**: has `<blink>` and `myspace`. Fix: check `early-2000s` block first so `myspace` wins.
+- **clippy-assistant** (VBA): has `msoAnimation`, `wdDialog`, `msoButton`, `msoMode`. Add `mso` as a keyword for `90s-web`.
+- **google-reader-rss** (OPML): has `xmlUrl`, `opml`, `type="rss"`. Add `opml` or `xmlurl` as a keyword for `early-2000s`.
+- **`<Card>`**: `<card` is lowercase match of `<Card` — need to match only the WML lowercase form `<card` (since WML is lowercase XML). React components use uppercase `<Card`. Fix: check `t.includes("<card ")` or use a more specific pattern that excludes uppercase-origin.
+
+The cleanest fix: reorder the blocks so `early-2000s` is checked **before** `90s-web` (this fixes icq-buddy-list and myspace), add `mso` to `90s-web` (fixes clippy), add `opml` or `xmlurl` to `early-2000s` (fixes google-reader), and fix `<card` to not match React `<Card>` by using `<card\b` or `<card>` or `<card ` patterns.
+[tool] Running: cd /workspace/ghostwriter && node -e " const {GALLERY} = require('./lib/eras.ts'); " 2>/dev/null || node --input-type=module << 'EOF' // Check snippets manually const clippy = \`' VBA / Of...
+[tool] Running: cd /workspace/ghostwriter && grep -i "mso\|vba\|wdDialog\|opml\|xmlurl\|xmlUrl" lib/eras.ts | head -20
+Good. Now I have the keywords:
+- **clippy**: `mso` (prefix of `msoAnimation`, `msoMode`, `msoButton`) — add `mso` to `90s-web`
+- **google-reader**: `opml` and `xmlurl` — add `opml` to `early-2000s`
+- **icq-buddy-list / myspace**: reorder — check `early-2000s` block **before** `90s-web`
+- **`<Card>`**: `<card` (lowercase) matches React `<Card>` because we lowercase the input. Need to use `<card>` or `<card ` or `<card\n` — specifically the WML `<card id=` or `<card>` pattern. The WAP snake snippet has `<card id="snake"` so `<card ` (with space) will match. React `<Card className=` → lowercased to `<card classname=` — no space after `<card` immediately in the React case… actually `<Card className` → `<card classname` which starts with `<card c`. And WML `<card id=` → `<card i`. Both have a space. Let me check: the fix should be to match `<card>` or `<card ` but NOT just `<card`. Actually the issue is `<Card>` → `<card>` (lowercase) which matches `<card`. The solution is to only match when followed by a space or `>` as a WML element, but React also uses `<Card>` which lowercases to `<card>`. 
+
+The cleanest fix is to check for `<card` **only when** `wml` or `wap` is also present, mirroring the `deck` guard. That ensures `<card` in a WML context returns `wap` but `<Card>` in React returns `generic`.
+[tool] Editing eras.ts
+Now I need to verify the icq-buddy-list snippet won't trigger `mso` (it doesn't — only Clippy has `mso`). Also check that `netscape_navigator_fan` in icq-buddy-list snippet won't be a problem now — with `early-2000s` checked first, `icq` and `uin` will match first. Let me also check the period-tombstone requirements.md — I added `mso` to the requirements already. Let me run tests:
+[tool] Running: cd /workspace/ghostwriter && npm test 2>&1 | tail -40
+All 116 tests pass. Now update the period-tombstone requirements to reflect the new keywords (`mso` → `90s-web`, `opml` → `early-2000s`) since the spec must match the implementation:
+[tool] Editing requirements.md
+
+Error: Internal error (code -32603): Encountered an error in the response stream: The request was throttled by the service (request_id: 2ff51c04-f0f3-4115-97cd-35a44424ea20)
+
+===== OUTPUT (s07c-try5.raw.log) =====
+Error: Internal error (code -32603): Encountered an error in the response stream: The request was throttled by the service (request_id: e9be4f22-fa05-4214-bd40-ad01bde25f70)
+
+===== OUTPUT (s07c-try6.raw.log) =====
+Let me check exactly what's in period-tombstone/requirements.md and what needs updating, then verify every task.
+[tool] Running: cd /workspace/ghostwriter && grep -n "4\.[2345]" .kiro/specs/period-tombstone/requirements.md && echo "===" && grep -n "sub.*Bring\|sub.*Resurrect\|samples-label\|Or try" app/components/Gh...
+Period-tombstone reqs 4.2–4.5 already have the correct content (including `mso` and `opml`, and the block-ordering note). Now also need to fix req 4.5 to reflect the updated `<card` guard (needs wml/wap context):
+[tool] Reading requirements.md:57-61
+The `<card` description says "WML element tag prefix only" but doesn't mention it also needs wml/wap context. Update it:
+[tool] Editing requirements.md
+Now verify all tasks against the code, then mark them all done in tasks.md:
+[tool] Running: cd /workspace/ghostwriter && echo "=T1 era field in interface=" && grep "era: Era" lib/eras.ts | head -2 && echo "=T1 era values set=" && grep '"90s-web"\|"early-2000s"\|"flash"\|"wap"' li...
+Every task is implemented. Now check the aria-hidden on the RIP span specifically:
+[tool] Running: cd /workspace/ghostwriter && grep -A3 "era-rip" app/components/GhostWriter.tsx | grep -v "^--"
+Good. Now mark all tasks [x] in tasks.md and delete the review file:
+[tool] Creating tasks.md
+Now delete the review file and run the full verification suite:
+[tool] Running: cd /workspace/ghostwriter && rm .kiro/specs/review-s06.tmp.md && echo "deleted" && npm test 2>&1 | tail -8 && npm run typecheck 2>&1 | tail -5 && npm run lint 2>&1 | tail -5 && npm run bui...
+All four checks pass. Let me confirm the build exited cleanly:
+[tool] Running: cd /workspace/ghostwriter && npm run build 2>&1 | grep -E "error|Error|warn|✓|compiled|Failed|success" | head -10
+Everything passes. Here's the summary:
+
+---
+
+## Summary
+
+### Spec files created / updated
+| File | Change |
+|---|---|
+| `.kiro/specs/resurrection-polish/requirements.md` | **New** — 6 requirements, EARS criteria |
+| `.kiro/specs/resurrection-polish/design.md` | **New** — mermaid diagram, TS signatures, testing strategy |
+| `.kiro/specs/resurrection-polish/tasks.md` | **New** — 13 tasks, all marked [x] |
+| `.kiro/specs/period-tombstone/requirements.md` | Fixed 4.2–4.5: `mso`, `opml`, block ordering, `<card`/`deck` context guards |
+| `.kiro/specs/dead-tech-gallery/requirements.md` | Fixed 1.5 (EARS WHEN…WHILE form), 2.2 (positive observable assertion) |
+| `.kiro/specs/review-s06.tmp.md` | **Deleted** |
+
+### Code files changed
+| File | Change |
+|---|---|
+| `lib/eras.ts` | `Era` type moved first; `era: Era` field on `GalleryEntry`; all 8 entries populated; `detectEra` hardened (early-2000s block first, word-boundary `aim`/`uin`, context-aware `skin`/`card`/`deck`, removed bare `blink`, added `mso`/`opml`) |
+| `app/components/GhostWriter.tsx` | `before-after` tab replaces two separate tabs; `BeforeAfterPanel` component; gallery match's `.era` field used for tombstone; focus moved to `#notes` on card select; `✝` aria-hidden only on the symbol; subtitle updated; "Or try an abandoned idea:" label; SAMPLES key renamed |
+| `app/components/GalleryGrid.tsx` | Snippet preview: `slice(0,3)` → `slice(0,5)` |
+| `app/globals.css` | `.muted` contrast fixed in all 3 era themes; `.ba-panel`/`.ba-before`/`.ba-divider` layout CSS added; old `.before-panel` CSS removed; `.samples-label` added |
+| `app/icon.svg` | **New** — ghost SVG favicon |
+| `tests/eras.test.ts` | Era-accuracy property loop (8 entries), 7 false-positive negative tests, 8 positive regression tests, `era` field in type-coverage assertion |
+
+### Final results
+- **npm test**: 116/116 passed
+- **npm run typecheck**: clean
+- **npm run lint**: clean  
+- **npm run build**: compiled successfully, 6/6 static pages generated
+

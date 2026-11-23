@@ -2,6 +2,8 @@
 inclusion: manual
 ---
 
+> Status (23 Nov 2026): this is the *target* pitch for the planned proof-of-resurrection / aws-afterlife / fresh-graveyard specs. Those features are **not implemented yet**: the Kiro account hit its monthly request limit before the specs could be authored. Until they ship, the live app has the dead-tech gallery, period tombstones and Before/After only.
+
 # GhostWriter — Judge Pitch
 
 When a platform dies, its behaviour shouldn't. GhostWriter resurrects dead tech (sunset platforms like Parse.com, Yahoo Pipes, Pebble, Flash) into a Kiro spec, a behavioural contract enforced by property-based tests, and an AWS serverless starter.

@@ -1,0 +1,116 @@
+# Kiro CLI session log: Read-only review of both new specs vs code by the ghostwriter-reviewer custom agent
+# kiro-cli 2.37.1, logged in with Builder ID; 23 Nov 2026 (IST)
+# Agent: ghostwriter-reviewer (V2 engine)
+# Command: kiro-cli chat --agent ghostwriter-reviewer --no-interactive --trust-tools=fs_read,read "<prompt>"
+# Transcript = Kiro's streamed text output; [INFO] startup lines and tool-status noise removed; scrubbed for emails/tokens.
+
+===== PROMPT (session 7c532d7d-2bb5-474d-a069-6f0fee19c122) =====
+Review the two newly implemented specs .kiro/specs/dead-tech-gallery and .kiro/specs/period-tombstone against the code (lib/eras.ts, lib/demo.ts, app/components/GhostWriter.tsx, app/components/GalleryGrid.tsx, app/globals.css, tests/eras.test.ts). Check: (1) every acceptance criterion uses EARS and every task cites requirement ids; (2) each requirement is actually met by the code — cite file:line evidence or say NOT MET; (3) for every GALLERY entry, what detectEra(entry.snippet) returns and whether that era is the right period for that technology (look for substring false positives such as short keywords matching inside other words); (4) accessibility risks (contrast, reduced motion, ARIA tabs); (5) anything that would hurt a hackathon judge's first impression of the Dead-tech pitch. Read-only: do not modify files, do not read .env* files. Output a prioritised checklist (P1/P2/P3).
+
+===== OUTPUT (s06.raw.log) =====
+Let me read all the relevant files systematically.
+[tool] Reading listing specs, eras.ts:1, demo.ts:1
+[tool] Reading requirements.md:1, tasks.md:1, design.md:1, requirements.md:1, tasks.md:1, design.md:1
+Now let me read the component and CSS files:
+[tool] Reading GhostWriter.tsx:1, GalleryGrid.tsx:1, globals.css:1, eras.test.ts:1
+I now have everything I need. Let me do the era-detection analysis carefully before writing the report:
+[tool] Running: cd /workspace/ghostwriter && node --input-type=module << 'EOF' // Reproduce detectEra logic exactly as written in lib/eras.ts function detectEra(text) { const t = text.toLowerCase(); if (t...
+[denied] tool permission approval is not supported in non-interactive mode. Use --trust-all-tools to auto-approve.
+[tool] status: Failed: Running: cd /workspace/ghostwriter && node --input-type=module << 'EOF' // Reproduce detectEra logic exactly as written in lib/eras.ts function detectEra(text) { const t = text.toLowerCase(); if (t...
+[tool] Reading eras.test.ts:98-107, GhostWriter.tsx:266-295
+I have all the information I need. Now let me do the full analysis and compile the prioritised checklist.
+
+**Key findings from manual tracing of `detectEra` against each snippet:**
+
+- **geocities-guestbook**: hits `cgi-bin` → `"90s-web"` ✓
+- **winamp-playlist**: hits `winamp` (line: `; Winamp skin`) → `"early-2000s"` ✓ (also `skin`, `uin` present)
+- **flash-game**: hits `macromedia` (first comment line) → `"flash"` ✓
+- **icq-buddy-list**: hits `icq` → `"early-2000s"` ✓
+- **clippy-assistant**: no matching keywords in VBA code → `"generic"` ✗ (should be some era; the tombstone shows no era class and no RIP years for a gallery card that *does* have a gallery match)
+- **myspace-profile**: the snippet contains `<blink>` on the last `<div class="about">` block — but `blink` is checked before `myspace` in the `90s-web` block, and `myspace` is in the **90s-web** keyword list. Wait — let me re-read: `myspace` is in the `early-2000s` list. But the `90s-web` check runs first and contains `blink`. The MySpace snippet contains `<blink>Add me...`. So `blink` fires → `"90s-web"` instead of `"early-2000s"`. **Wrong era for MySpace.**
+- **google-reader-rss**: OPML/XML, no matching keywords → `"generic"` ✗ (no era class, no RIP years despite gallery match)
+- **wap-snake**: hits `wml` → `"wap"` ✓
+
+---
+
+Here is the full prioritised checklist:
+
+---
+
+## P1 — Correctness / Broken behaviour
+
+**P1-A · `detectEra` returns wrong era for the MySpace gallery card**
+`lib/eras.ts:84` — The MySpace snippet contains `<blink>Add me if u wanna kno me better!!!</blink>`. The `90s-web` branch (checked first) triggers on `blink` before the `early-2000s` branch can test for `myspace`. Result: `detectEra(myspaceSnippet)` returns `"90s-web"`, so the tombstone header shows a silver Times-New-Roman Windows-95 skin for a 2006 MySpace profile — the wrong era, visually wrong, and misleading to a judge clicking that card.
+*Fix: check the `early-2000s` block before `90s-web`, or narrow `blink` to `\bblink\b` or `<blink` only (the `<blink` keyword already exists; the bare `blink` keyword is redundant and is the culprit).*
+
+**P1-B · `detectEra` returns `"generic"` for Clippy and Google Reader — both have gallery matches but no era class**
+`lib/eras.ts` — Neither the Clippy (VBA/Office 97) snippet nor the Google Reader (OPML/XML) snippet contains any keyword in the four era tables. Both return `"generic"`. The tombstone will render in the default dark style rather than a period style, and no "RIP born–died" line will appear even though a gallery match *is* found. The spec (period-tombstone req 1.3) says RIP years SHALL appear when a gallery match is found — but whether the era class is also wrong is an aesthetic gap. More seriously, two of the eight advertised dead-tech cards produce zero era flavour, weakening the core pitch to judges.
+*Fix: add keyword sets for each gap — e.g. `"vba"`, `"msoAnimation"`, `"office 97"`, `"wdDialog"` → a new `"office-97"` era; `"opml"`, `"rss"`, `"xmlurl"`, `"google reader"` → `"web-2.0"` era. Or at minimum document them as `"generic"` by design and ensure the RIP years still display (they do — that's separate state).*
+
+**P1-C · `blink` bare keyword causes false positives on any modern text containing the word**
+`lib/eras.ts:84` — `t.includes("blink")` matches `"blinking"`, `"blink-182"`, `"no-blink cursor"`, `"a-blink"`, etc. Any user pasting notes that casually use the word "blink" gets a 90s-Web tombstone. The `<blink` keyword (line 83) already covers the HTML tag. The bare `blink` adds no unique value and introduces false positives.
+*Fix: remove the bare `blink` keyword; `<blink` is sufficient.*
+
+**P1-D · `skin` keyword causes false positives on any text about CSS themes, app skins, or skincare**
+`lib/eras.ts:91` — `t.includes("skin")` matches `"skincare"`, `"skin tone"`, `"thick-skinned"`, `"reskin"`. A user pasting React notes that mention "component skin" or "dark skin" gets an early-2000s tombstone and a Winamp-era starter. This is a confusing mismatch.
+*Fix: narrow to `"winamp skin"`, `".skn"`, or `"skin:"` (the ICQ/Winamp config prefix).*
+
+**P1-E · `card` and `deck` keywords cause false positives on any card-UI or Tailwind/shadcn snippet**
+`lib/eras.ts:102–103` — `t.includes("card")` matches any React component named `<Card>`, any Tailwind `card` class, or any sentence with "credit card". `t.includes("deck")` matches "deck of cards", "flight deck", etc. Any modern Next.js snippet pasted by a judge in Dead-tech mode could silently flip to the WAP LCD-green tombstone.
+*Fix: narrow to `"<card"` (the WML element), `"wml deck"`, or require co-occurrence with `wml`/`wap`.*
+
+**P1-F · `aim` keyword causes false positives**
+`lib/eras.ts:88` — `t.includes("aim")` matches `"claim"`, `"aiming"`, `"disclaim"`, `"aimed"`. An abandoned-idea note like "aiming to build a plant swap app" produces an early-2000s tombstone.
+*Fix: narrow to `" aim "` with word boundaries, or `"aim:"`, `"aim buddy"`, `"aim screen name"`.*
+
+---
+
+## P2 — Spec correctness issues
+
+**P2-A · dead-tech-gallery req 1.3 / task 6: `scrollIntoView` is behind `setTimeout(50 ms)` but fires before the textarea receives focus**
+`GhostWriter.tsx:134–138` — The card click sets state and schedules a scroll. If the user has already scrolled down, the smooth scroll works. But there is no `focus()` call on `#notes` after the scroll, so a keyboard-only user who activates a gallery card via Enter/Space lands back at the card, with no visual cue that the textarea is now populated. Req 1.5 says the card SHALL allow activation via Enter/Space — the activation works, but the follow-on UX leaves keyboard users stranded.
+*Fix: call `document.getElementById("notes")?.focus()` after the scroll, or move focus to the Resurrect button.*
+
+**P2-B · period-tombstone req 3.5 / task 6: tab keyboard handler uses the index from `activeTabs` but the `i` passed to `handleTabKeyDown` comes from `activeTabs.map` — this is correct, but only when `res` is null the Before/After tabs are excluded from rendering yet they are still in `TABS`**
+`GhostWriter.tsx:197, 311–316` — When `res` is null, `activeTabs` is `["requirements","design","tasks","code"]`. The `handleTabKeyDown` handler receives the index within `activeTabs`. This is correct. But the `visibleTabs` computed inside the handler re-derives from `res` again (`const visibleTabs = res ? TABS : ...`). Since `res` is non-null at the point Before/After tabs are shown, this works. No bug in practice, but the double derivation is fragile — if `res` is cleared between render and keydown, the index can go out of range. Low severity but worth noting.
+
+**P2-C · dead-tech-gallery req 1.2: the gallery card snippet preview is capped at 3 lines by `slice(0,3)`**
+`GalleryGrid.tsx:35` — The spec says the card should show "an authentic-looking code or config snippet rendered in a monospaced block." Three lines of the ICQ snippet show only the comment header; three lines of the OPML snippet show only the XML declaration and DOCTYPE. The snippet is `aria-hidden="true"` (decorative), so it cannot mislead an AT user, but it undercuts the "authentic" feel for sighted judges. A limit of 5–6 lines would better convey the era.
+
+**P2-D · period-tombstone req 1.3: RIP years are `aria-hidden="true"` even when they are semantically meaningful**
+`GhostWriter.tsx:242–245` — `<div class="era-rip" aria-hidden="true">✝ RIP 1994–2009</div>` is hidden from AT. The spec says this element is "decorative", but the born/died years are real data that screen reader users cannot access otherwise (they do not appear in the epitaph or tagline text). Consider moving `aria-hidden` to only the `✝` symbol.
+
+**P2-E · dead-tech-gallery tasks.md task 8 says "Remove or repurpose existing GeoCities and Winamp SAMPLES entries" — implemented, but the SAMPLES object is now a single-entry object with an awkward heading label "📓 Abandoned notes"**
+`GhostWriter.tsx:14–19` — The quick-load button still exists and works, but with only one entry it looks sparse and the section label "Paste the remains" is followed immediately by a quick-load button that sets "Abandoned idea" mode. That conflicts with the "Dead tech is default" experience a judge gets on first load: they click the sample, the mode flips back to "idea". The intent of task 8 is met, but the UX is slightly incoherent.
+
+**P2-F · period-tombstone req 2.1: contrast for `.era-early-2000s .muted` is insufficient**
+`globals.css` — `.tomb.era-early-2000s .muted { color: #a8e6f0; }` on a gradient background of `#0077a8`–`#004f73`. The lightest point of the gradient is `#00b4d8`. `#a8e6f0` on `#00b4d8` is approximately 1.6:1 — well below the 4.5:1 WCAG AA threshold. The muted line in the tombstone (model name, timing, counts) fails contrast.
+
+**P2-G · period-tombstone req 2.3: button contrast under `.era-flash` theme**
+`globals.css` — The Download/Copy/Bundle buttons inside `.tomb.era-flash` inherit `color: var(--text)` (`#e9e4f5`) and `background: #1d1a28` from the global `button` rule, but the tombstone background is `#0a0a0a`. This combination (`#e9e4f5` on `#1d1a28`) is ≈ 11:1, so the buttons themselves are fine. However the `.muted` text inside the tomb (`.tomb.era-flash .muted { color: #5a8a4a }` on `#0a0a0a`) is approximately 2.9:1 — below 4.5:1 for the small-text metadata line.
+
+---
+
+## P3 — Spec/EARS quality and test gaps
+
+**P3-A · dead-tech-gallery req 1.5 uses WHILE instead of WHEN**
+`requirements.md line 24` — "WHILE keyboard focus is on a card THEN the system SHALL allow activation via Enter or Space…". EARS does not define a WHILE trigger; the correct form is `WHEN the user presses Enter or Space WHILE a gallery card has keyboard focus THEN…`. This is a spec hygiene issue that a judge checking EARS conformance will flag.
+
+**P3-B · dead-tech-gallery req 2.2 is not an EARS criterion — it is a negative conditional with no THEN/SHALL**
+`requirements.md line 29` — "IF the user has not interacted with the mode toggle THEN clicking a gallery card SHALL not change the visible toggle state (it is already on "Dead tech")." The sentence is grammatically EARS-compliant (IF/THEN/SHALL), but the observable behaviour it describes is vacuously true: when the toggle is already on "Dead tech", clicking a card calls `setMode("legacy")` which is a no-op. No test covers this criterion and it cannot meaningfully fail.
+
+**P3-C · period-tombstone req 4.2–4.5 list keywords in the requirements that contradict the implementation**
+`period-tombstone/requirements.md` req 4.3 lists `"aim"` as an `early-2000s` keyword with no caveat about substring false positives, and req 4.5 lists `"card"` as a `wap` keyword. These requirements mandate the false-positive-prone behaviour documented in P1-C through P1-F. The spec effectively encodes bugs as acceptance criteria, so fixing the implementation without updating the spec would create a failing criterion.
+
+**P3-D · `tests/eras.test.ts` does not test the MySpace era detection result**
+The per-entry demo tests (task 4) assert `projectName` and `SpecSchema` compliance but do not assert `detectEra(entry.snippet)` returns the entry's `eraTag`-matching era. The MySpace `"90s-web"` mismatch (P1-A) is therefore not caught by any test. A simple loop asserting `detectEra(e.snippet) === expectedEra` for each entry would have caught it.
+
+**P3-E · `tests/eras.test.ts` test "gallery has 6–8 entries" will fail silently if the gallery grows beyond 8**
+`eras.test.ts:106` — `GALLERY.length <= 8` is currently 8, so it passes. But the spec says "6–8" and the current count is exactly 8. Any addition — even a temporary one during development — breaks this test with no clear error message about why 8 is the ceiling. The spec requirement 1.4 names exactly 8 entries; the ceiling test can be removed or changed to `=== 8`.
+
+**P3-F · dead-tech-gallery design.md says `demoSpec` matches "by ID" but the implementation matches by snippet prefix**
+`design.md` — "internally: looks up `GALLERY.find(e => input.text.includes(e.snippet.slice(0, 40)))`". The overview text says "find the first gallery entry whose snippet prefix appears in `input.text`", which matches the code. But a stray comment in the design components section says "Demo matching by snippet prefix check" — no ID matching is used, which is correct. The discrepancy is just in the overview paragraph saying "by ID"; the actual interface comment in the code block is correct. Minor doc inconsistency.
+
+**P3-G · period-tombstone tasks.md task 6 is marked done but `handleTabKeyDown` does not handle `Enter`/`Space` explicitly**
+`GhostWriter.tsx:196` — The comment says "let Enter/Space fall through to onClick". The `onClick` handler on the button is the correct mechanism for Enter/Space on a `<button>` element, so this is functionally fine (browsers fire `click` on Enter/Space for buttons). The task description says "Enter/Space activate the focused tab", which is met via browser default behaviour. No bug, but the comment could mislead a reviewer into thinking Enter/Space are unhandled.
+

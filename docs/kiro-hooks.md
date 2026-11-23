@@ -36,6 +36,12 @@ These hooks are embedded in the agent config and run only inside a Kiro CLI sess
 
 ---
 
+## Verified behaviour (kiro-cli 2.37.1, 23 Nov 2026)
+
+- `postToolUse` and `stop` CLI hooks **executed** in `--no-interactive` sessions: a probe agent's marker files were written.
+- `agentSpawn` **did not run** in `--no-interactive` mode: there was no marker file and Kiro reported no spawn output. It may still work in interactive sessions, but that was not verified.
+- IDE `PostFileSave` hooks were **not** exercised from the CLI. They need Kiro IDE.
+
 ## Notes
 
 - The IDE hooks and CLI hooks are **independent**. Saving a file in the IDE never triggers CLI agent hooks, and vice versa.
