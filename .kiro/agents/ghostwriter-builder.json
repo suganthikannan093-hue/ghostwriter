@@ -30,7 +30,12 @@
         "cat .*\\.ts$",
         "cat .*\\.tsx$",
         "cat .*\\.md$",
-        "cat .*\\.json$"
+        "cat .*\\.json$",
+        "npm i -D .*",
+        "npm install.*",
+        "~/.local/bin/cfn-lint.*",
+        "cfn-lint.*",
+        "node scripts/.*"
       ],
       "deniedCommands": [
         "cat .*\\.env.*",
@@ -46,7 +51,11 @@
         "app/**",
         "lib/**",
         "tests/**",
-        ".kiro/specs/**"
+        ".kiro/specs/**",
+        "package.json",
+        "package-lock.json",
+        "scripts/**",
+        ".kiro/steering/**"
       ],
       "deniedPaths": [
         ".env",
@@ -87,12 +96,23 @@
     "rules": [
       {
         "capability": "fs_read",
-        "match": ["./**"],
+        "match": [
+          "./**"
+        ],
         "effect": "allow"
       },
       {
         "capability": "fs_write",
-        "match": ["app/**", "lib/**", "tests/**", ".kiro/specs/**"],
+        "match": [
+          "app/**",
+          "lib/**",
+          "tests/**",
+          ".kiro/specs/**",
+          "package.json",
+          "package-lock.json",
+          "scripts/**",
+          ".kiro/steering/**"
+        ],
         "effect": "allow"
       },
       {

@@ -2,11 +2,11 @@
 
 ## Introduction
 
-Proof of Resurrection adds a **behavioural contract** to every resurrection: **"Behaviour survives the runtime."** Each `Spec` gains a `properties` list. A property is a correctness property extracted from the dead artefact (for example Parse: "`beforeSave` rejects a score object without `playerName`"; Pipes: "filter then sort is order-stable and never adds items"; Snake: "length grows by exactly 1 per food and the snake never occupies a cell twice"), linked to the EARS requirement ids it validates.
+Proof of Resurrection adds a **behavioural contract** to every resurrection, in service of the product tagline **"The afterlife of sunset platforms."** (the secondary line "When a platform dies, its behaviour shouldn't." may appear in the README and pitch). Each `Spec` gains a `properties` list. A property is a correctness property extracted from the dead artefact (for example Parse: "`beforeSave` rejects a score object without `playerName`"; Pipes: "filter then sort is order-stable and never adds items"; Snake: "length grows by exactly 1 per food and the snake never occupies a cell twice"), linked to the EARS requirement ids it validates.
 
-The contract appears in four places: the generated `design.md` (`## Correctness Properties`), a property test in every generated starter (`tests/properties.test.ts` with `fast-check`; `hypothesis` for `python-fastapi`), a new `🧪 Contract` tab in the UI, and a **Proof of Resurrection** panel that runs the properties in the browser with `fast-check` against a small pure reference implementation (`lib/reborn/<id>.ts`). The panel only claims "verified" for properties that really ran. GhostWriter's own tests also move from hand-rolled loops to real `fast-check` properties.
+The contract appears in four places: the generated `design.md` (`## Correctness Properties`), a behaviour-preservation test in **every generated zip for every stack** (`tests/properties.test.ts` with `fast-check` as a devDependency; `tests/test_properties.py` with `hypothesis` for `python-fastapi`), a new `🧪 Contract` tab in the UI, and a **Proof of Resurrection** panel that runs the properties in the browser with `fast-check` against a small pure reference implementation (`lib/reborn/<id>.ts`). The panel only claims "verified" for properties that really ran. GhostWriter's own tests also move from hand-rolled loops to real `fast-check` properties.
 
-Depends on `.kiro/specs/fresh-graveyard` (gallery ids, `requirementIds`, `lib/demo-entries.ts`, `tests/arbitraries.ts`). Reference cores are required for `parse-cloud-code`, `yahoo-pipes`, `pebble-watchface` and `wap-snake`; the other three gallery entries ship a contract without a core and are labelled "contract only, not run".
+Depends on `.kiro/specs/fresh-graveyard` (8 gallery ids, `requirementIds`, `lib/demo-entries.ts`, and the `fast-check` dependency and `tests/arbitraries.ts`, which that spec adds once). Reference cores are required for `parse-cloud-code`, `yahoo-pipes`, `pebble-watchface` and `wap-snake`; the other four gallery entries (`geocities-guestbook`, `winamp-playlist`, `flash-game`, `icq-buddy-list`) ship a contract without a core and are labelled "contract only, not run".
 
 Honesty boundary: GhostWriter never executes model-written code. The browser runs only reference cores that are committed in this repository. Property code in generated zips is text that the user runs on their own machine.
 
@@ -24,7 +24,7 @@ Honesty boundary: GhostWriter never executes model-written code. The browser run
 1.4. `property.requirements` SHALL contain at least one id, and every id SHALL exist in `requirementIds(spec)`.
 1.5. `property.arbitraries` SHALL be a comma-separated list of `fast-check` arbitrary expressions (TypeScript stacks) or `hypothesis` strategy expressions (`python-fastapi`), and `property.check` SHALL be a function expression over the generated values that returns a boolean.
 1.6. WHEN `sanitize` runs THEN it SHALL drop any property that fails 1.3 to 1.5, SHALL cap the list at 6 properties, and SHALL remove unknown requirement ids from `requirements`, dropping the property if none remain.
-1.7. IF the model returns no valid property THEN the system SHALL still return the spec, SHALL omit the `## Correctness Properties` section, SHALL show "No contract extracted" in the Contract tab, and SHALL NOT show any "verified" claim.
+1.7. IF the model returns no valid property THEN the system SHALL still return the spec, SHALL omit the `## Correctness Properties` section, SHALL show "No contract extracted" in the Contract tab, SHALL NOT show any "verified" claim, and the zip SHALL still contain the property test file as a placeholder (see 3.11).
 1.8. WHEN the LLM is called THEN the system prompt SHALL ask for 3 to 5 properties tied to requirement ids, written in the starter's language, in the same single call (no second request).
 1.9. `lib/prompt.ts` SHALL stay short: the property instruction SHALL add at most 3 lines to `SYSTEM_PROMPT`.
 
@@ -40,21 +40,25 @@ Honesty boundary: GhostWriter never executes model-written code. The browser run
 2.4. WHEN a spec has no property THEN `designMd` SHALL render exactly as before this feature.
 2.5. `bundleMd` SHALL include the section through `designMd` with no separate code path, and the bundle SHALL still contain exactly one level-1 heading.
 
-### Requirement 3: Property tests in every generated starter
+### Requirement 3: Behaviour-preservation tests in every generated zip
 
 **User Story:** As a maker, I want the zip to contain runnable property tests, so that the contract is enforced from the first `npm test`.
 
 #### Acceptance Criteria
 
-3.1. WHEN the stack is `nextjs` or `node-cli` THEN the generated files SHALL include `tests/properties.test.ts` that imports `fast-check` and `vitest` and wraps each property in `fc.assert(fc.property(<arbitraries>, <check>))`.
+3.1. WHEN the stack is `nextjs`, `node-cli` or `aws-sam` THEN the generated files SHALL include `tests/properties.test.ts` that imports `fast-check` and `vitest` and wraps each property in `fc.assert(fc.property(<arbitraries>, <check>))`.
 3.2. WHEN the stack is `python-fastapi` THEN the generated files SHALL include `tests/test_properties.py` using `hypothesis` (`@given(st.tuples(<arbitraries>))`) and SHALL add `hypothesis` and `pytest` to `requirements.txt`.
-3.3. For TypeScript stacks, `package.json` in the zip SHALL list `fast-check` in `devDependencies`; WHEN the file already exists in the model's output THEN the system SHALL merge the dependency and SHALL NOT remove other keys.
+3.3. For TypeScript stacks, `package.json` in the zip SHALL list `fast-check` in `devDependencies`; WHEN the file already exists in the model's output THEN the system SHALL merge the dependency and SHALL NOT remove other keys. For `aws-sam` the generated `package.json` (owned by `aws-afterlife`) already lists it and SHALL NOT be merged twice.
 3.4. Each test case SHALL carry a comment `// Validates: Requirements x.y` and the property id in its name.
 3.5. The generated test code SHALL contain `property.arbitraries` and `property.check` only as inserted source text; GhostWriter SHALL NOT evaluate, import or execute them.
 3.6. Property text containing a line break, `*/`, a backtick or the sequence `${` inside `title` or `statement` SHALL be normalised before it goes into a comment or string.
 3.7. WHEN a model-written file path equals `tests/properties.test.ts` or `tests/test_properties.py` THEN the generated file SHALL win and the model's file SHALL be dropped.
 3.8. `kiroFiles` SHALL add `.kiro/steering/pbt.md` (inclusion `fileMatch` on `tests/**`) with the EARS-link and "no `Math.random()`" rules, so the next Kiro session keeps writing real properties.
-3.9. For every gallery demo spec on `node-cli` and `nextjs`, the starter SHALL include a `src/core.ts` whose behaviour makes its own properties pass (checked in GhostWriter's tests, see requirement 6).
+3.9. For every gallery demo spec on `node-cli`, `nextjs` and `aws-sam`, the starter SHALL include a `src/core.ts` whose behaviour makes its own properties pass (checked in GhostWriter's tests, see requirement 6).
+
+3.10. WHEN `allFiles` is called for any stack (`nextjs`, `node-cli`, `python-fastapi`, `aws-sam`), any spec source (gallery demo, generic fallback, LLM) and any property count THEN the result SHALL contain the stack's property test file (`tests/properties.test.ts` or `tests/test_properties.py`), and the TypeScript stacks SHALL list `fast-check` (Python: `hypothesis`) as a dev dependency.
+
+3.11. WHEN the spec has no valid property THEN the generated test file SHALL be a placeholder: it imports `fast-check` (or `hypothesis`), contains one skipped test named "no properties extracted" (`it.skip` or `pytest.mark.skip`) and no assertions, so `npm test` and `pytest` still pass and the zip never lacks the file.
 
 ### Requirement 4: Contract tab
 
@@ -66,7 +70,7 @@ Honesty boundary: GhostWriter never executes model-written code. The browser run
 4.2. The tab SHALL list every property with its title, statement and one link per requirement id; WHEN a requirement link is activated THEN the system SHALL switch to `requirements.md`.
 4.3. The tab SHALL follow the existing ARIA tabs pattern: `role="tab"`, `aria-selected`, roving `tabIndex`, and ArrowLeft/ArrowRight/Home/End navigation.
 4.4. WHEN the spec has no properties THEN the tab SHALL show "No contract extracted for this resurrection" and no run controls.
-4.5. The tab SHALL render under all six non-generic tombstone eras with `.muted` text at least 4.5:1.
+4.5. The tab SHALL render under all six non-generic tombstone eras (`90s-web`, `early-2000s`, `web-2.0`, `wearable`, `flash`, `wap`) with `.muted` text at least 4.5:1.
 
 ### Requirement 5: Proof of Resurrection panel (runs in the browser)
 
@@ -96,9 +100,9 @@ Honesty boundary: GhostWriter never executes model-written code. The browser run
 6.1. For each entry with a reference core, the set of `RebornCore.properties[].id` SHALL equal the set of ids in the demo spec's `properties`.
 6.2. Every property in each reference core SHALL pass 100 runs of `fast-check` in GhostWriter's own test suite.
 6.3. Each reference core SHALL have a mutation check: a deliberately broken variant (for example Parse `beforeSave` that accepts any object) SHALL fail at least one of the core's properties, so that the properties cannot pass vacuously.
-6.4. Demo properties for all 7 gallery entries SHALL cover at least these behaviours. Parse: `beforeSave` rejects a score without `playerName`; `afterSave` increments the player total by exactly the score once; the purge job never deletes scores newer than its cutoff. Pipes: filter then sort is order-stable and never adds items; truncate returns at most `count` items. Pebble: formatted time is always `HH:MM` and fits the 6-byte buffer; 24-hour format round-trips; 12-hour hour is in 01 to 12. Snake: length grows by exactly 1 per food; no cell is occupied twice; the head stays inside the grid or the game ends. Wave: the same viewer voting twice counts once; deltas merge in any order. Applet: no tick after `stop`. ICQ: a buddy appears in exactly one group; status change keeps the buddy count.
+6.4. Demo properties for all 8 gallery entries SHALL cover at least these behaviours. Parse: `beforeSave` rejects a score without `playerName`; `afterSave` increments the player total by exactly the score once; the purge job never deletes scores newer than its cutoff. Pipes: filter then sort is order-stable and never adds items; truncate returns at most `count` items. Pebble: formatted time is always `HH:MM` and fits the 6-byte buffer; 24-hour format round-trips; 12-hour hour is in 01 to 12. Snake: length grows by exactly 1 per food; no cell is occupied twice; the head stays inside the grid or the game ends. GeoCities: the guestbook lists entries newest first; an empty name or message is rejected. Winamp: shuffle returns a permutation of the playlist; `.m3u` parse then format round-trips. Flash: the score never decreases; lives never go below zero. ICQ: a buddy appears in exactly one group; status change keeps the buddy count.
 
-6.5. For each entry with a reference core, the `src/core.ts` shipped in the demo starter SHALL be byte-identical to the part of `lib/reborn/<id>.ts` above the marker line `// --- proof properties (not shipped) ---`, so that the code the Proof panel verifies is the code in the zip.
+6.5. For each entry with a reference core, the `src/core.ts` shipped in the demo starter (every TypeScript stack, including `aws-sam`) SHALL be byte-identical to the part of `lib/reborn/<id>.ts` above the marker line `// --- proof properties (not shipped) ---`, so that the code the Proof panel verifies is the code in the zip.
 6.6. Broken variants (mutants) SHALL live only under `tests/mutants/`, never in `lib/`; reference cores SHALL NOT import from `app/`, `react` or `node:*`, and SHALL use `import type` only for `fast-check`.
 
 ### Requirement 7: GhostWriter's own tests use real properties
@@ -107,7 +111,7 @@ Honesty boundary: GhostWriter never executes model-written code. The browser run
 
 #### Acceptance Criteria
 
-7.1. `package.json` SHALL list `fast-check` in `dependencies` (the browser panel imports it at runtime) at a version that supports the installed Vitest and TypeScript.
+7.1. `package.json` SHALL list `fast-check` in `dependencies` (the browser panel imports it at runtime) at a version that supports the installed Vitest and TypeScript. The dependency is added once, by `fresh-graveyard` task 1; this spec only verifies it is present.
 7.2. The hand-rolled loop in `tests/core.test.ts` ("property: sanitized paths never contain '..'") SHALL be replaced by a `fc.assert(fc.property(...))` test over arbitrary path strings built from segments `..`, `.`, `a`, `b`, `/`, `\\` and arbitrary text.
 7.3. GhostWriter's tests SHALL include properties for: sanitised paths never contain a `..` segment and never start with `/`; `detectEra` never throws and returns a member of `ERA_VALUES`; every gallery demo spec parses with `SpecSchema`; every demo property references an id in `requirementIds`; every reference core satisfies its own properties; `designMd` output contains exactly one `## Correctness Properties` heading per spec with properties and none without; `sanitize` is idempotent.
 7.4. Every property test SHALL use `fc.assert` and `fc.property` (no `fc.check`), the default run count unless a comment explains the override, and a `// REQ-x.y` comment.
@@ -120,7 +124,7 @@ Honesty boundary: GhostWriter never executes model-written code. The browser run
 
 #### Acceptance Criteria
 
-8.1. The header's second line SHALL read "Paste what's left of a sunset platform. Get a Kiro spec, a behavioural contract and a runnable starter."
+8.1. The hero headline/subtitle SHALL stay exactly "The afterlife of sunset platforms." and the Contract tab's Proof panel MAY carry the caption "Behaviour survives the runtime." The header's second line SHALL read "Paste what's left of a sunset platform. Get a Kiro spec, a behavioural contract and a runnable starter."
 8.2. `README.md` SHALL describe the contract, the Proof panel and the honesty boundary in at most 12 lines.
 8.3. `.kiro/steering/structure.md` SHALL mention `lib/reborn/`, `lib/proof.ts` and `lib/contract.ts`, and SHALL repeat that `SpecSchema`, `specJsonSchema` and `demoSpec` change together.
 8.4. `.kiro/steering/pitch.md` status note SHALL be updated to say what has shipped.

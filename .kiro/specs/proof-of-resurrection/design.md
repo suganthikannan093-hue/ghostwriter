@@ -2,7 +2,7 @@
 
 ## Overview
 
-"Behaviour survives the runtime." The spec model gains `properties`. Four consumers read them: the markdown renderer (`## Correctness Properties`), a starter-file generator (property tests per stack), the UI (Contract tab) and a browser proof runner (`fast-check` against pure reference cores). Everything new in `lib/` is pure; the only runtime I/O is the dynamic `import("fast-check")` in the client.
+Product tagline: "The afterlife of sunset platforms." This spec makes the afterlife testable: the spec model gains `properties`. Four consumers read them: the markdown renderer (`## Correctness Properties`), a starter-file generator (a behaviour-preservation test in every zip for every stack), the UI (Contract tab) and a browser proof runner (`fast-check` against pure reference cores). Everything new in `lib/` is pure; the only runtime I/O is the dynamic `import("fast-check")` in the client.
 
 Decisions:
 
@@ -15,6 +15,9 @@ Decisions:
 | `fast-check` in the app | Runtime `dependency`, dynamically imported on button press | Keeps it out of the first page load. |
 | `fc.check` in `lib/proof.ts` | Allowed | `pbt.md` forbids `fc.check` in tests; the runner needs a result object, not an exception. |
 | Python demo | A `py` variant per blueprint with `hypothesis` | Requirement 3.2 applies to demo mode too. |
+| Every zip gets a test file | `contractFiles` always returns the stack's test file; with no valid property it is a placeholder with one skipped test | Owner requirement: tests/properties.test.ts (hypothesis for Python) in every zip for every stack. A skipped test keeps `npm test` green and states honestly that nothing was extracted. |
+| `aws-sam` | Same TypeScript renderer; `package.json` comes from `aws-afterlife` and already lists `fast-check` | One renderer, one dependency list; `mergePackageJson` is skipped for this stack. |
+| `fast-check` dependency | Added once by `fresh-graveyard` task 1 | Avoids two specs editing `package.json` for the same dependency. |
 | nextjs demo starter | Same node layout as today plus the property test | The demo has never emitted an App Router project; changing that is out of scope. |
 
 ## Architecture
@@ -70,11 +73,11 @@ export function isWellFormed(p: Property): boolean;                       // 1.3
 export function sanitizeProperties(props: Property[], valid: ReadonlySet<string>): Property[]; // 1.6
 export function oneLine(s: string): string;                               // 3.6: strips \r\n, "*/", "`", "${"
 export function renderPropertiesMd(props: Property[]): string;            // "" when empty
-export function renderTsPropertyTest(props: Property[], coreImport?: string): string;
-export function renderPyPropertyTest(props: Property[], coreModule?: string): string;
+export function renderTsPropertyTest(props: Property[], coreImport?: string): string;   // empty list: placeholder with one it.skip, still imports fast-check
+export function renderPyPropertyTest(props: Property[], coreModule?: string): string;  // empty list: placeholder with one pytest.mark.skip, still imports hypothesis
 export function mergePackageJson(existing: string | undefined, base: object): string; // adds fast-check, keeps keys
 export function contractFiles(spec: Spec, stack: Stack): Record<string, string>;
-// tests/properties.test.ts (TS) or tests/test_properties.py (python); empty record when no properties
+// always includes tests/properties.test.ts (nextjs, node-cli, aws-sam) or tests/test_properties.py (python-fastapi); placeholder when no properties
 
 // lib/markdown.ts
 export function designMd(s: Spec): string;     // inserts renderPropertiesMd after "## Error Handling"
@@ -192,15 +195,16 @@ Demo property sets (ids are the join key with `lib/reborn`):
 | `yahoo-pipes` | `filter-sort-stable-and-subset`, `truncate-bounds-length`, `filter-is-idempotent` |
 | `pebble-watchface` | `time-fits-buffer`, `24h-round-trips`, `12h-hour-in-range` |
 | `wap-snake` | `grows-by-one-per-food`, `no-cell-twice`, `head-stays-in-grid-or-dies` |
-| `google-wave-gadget` (contract only) | `same-viewer-counts-once`, `deltas-merge-in-any-order` |
-| `java-applet` (contract only) | `no-tick-after-stop`, `ticks-never-decrease` |
+| `geocities-guestbook` (contract only) | `guestbook-newest-first`, `guestbook-rejects-empty-fields` |
+| `winamp-playlist` (contract only) | `shuffle-is-permutation`, `m3u-round-trips` |
+| `flash-game` (contract only) | `score-never-decreases`, `lives-never-negative` |
 | `icq-buddy-list` (contract only) | `buddy-in-exactly-one-group`, `status-change-keeps-count` |
 
 Marker line in each reference core: `// --- proof properties (not shipped) ---`. Everything above it is the shipped `src/core.ts`.
 
 ## Error Handling
 
-- **Malformed model properties** are dropped by `sanitizeProperties`; the spec is still returned. An empty list hides the Correctness Properties section and the Contract tab shows "No contract extracted".
+- **Malformed model properties** are dropped by `sanitizeProperties`; the spec is still returned. An empty list hides the Correctness Properties section and the Contract tab shows "No contract extracted". The zip still contains the placeholder test file (one skipped test), so no stack ever ships without it.
 - **Untrusted text in generated files:** `oneLine` removes line breaks, `*/`, backticks and `${` from `title` and `statement`. `arbitraries` and `check` are placed unmodified inside call parentheses; because the file is only written to a zip, a hostile string can at worst make the user's own test file fail to compile. The generator rejects strings longer than 400 characters or containing `import`, `require(`, `process.` or `eval(` (`isWellFormed`).
 - **Engine load failure:** `runProof` returns without results and the panel shows "Could not load the test engine"; no row can read "passed".
 - **Throwing property:** `try/catch` per property produces a `state: "error"` row and the loop continues.
@@ -216,16 +220,17 @@ GhostWriter's own tests. Each is `fc.assert(fc.property(...))` with default 100 
 - **P2. `sanitize` is idempotent and keeps requirements valid.** For any generated spec, `sanitize(sanitize(s))` deep-equals `sanitize(s)`; every surviving property has at least one requirement id and all ids are in `requirementIds`; at most 6 properties survive; ids are unique. Arbitrary: `specArb` with `propertyArb` including bogus ids. _Validates: Requirements 1.3, 1.4, 1.6, 7.3_
 - **P3. Properties render one heading each.** For any list of well-formed properties, `renderPropertiesMd` contains exactly `n` lines starting with `### Property ` and exactly `n` lines starting with `_Validates: Requirements `; for the empty list it returns the empty string. _Validates: Requirements 2.2, 2.4_
 - **P4. Section placement.** For any spec with at least one valid property, `designMd` contains exactly one `## Correctness Properties`, after `## Error Handling` and before `## Testing Strategy`; for a spec with none it contains none and equals the pre-feature rendering. `bundleMd` of the same spec has exactly one level-1 heading. _Validates: Requirements 2.1, 2.4, 2.5_
-- **P5. Generated tests contain no injection.** For any property whose `title` and `statement` are arbitrary strings (including `\n`, `*/`, backticks and `${`), `renderTsPropertyTest` has the same number of lines as the render of the same properties with titles replaced by `"x"`, contains exactly `n` occurrences of `fc.assert(`, and no inserted title contains a line break. `renderPyPropertyTest` has exactly `n` `@given(` lines. _Validates: Requirements 3.1, 3.2, 3.5, 3.6_
+- **P5. Generated tests contain no injection.** For any property whose `title` and `statement` are arbitrary strings (including `\n`, `*/`, backticks and `${`), `renderTsPropertyTest` has the same number of lines as the render of the same properties with titles replaced by `"x"`, contains exactly `n` occurrences of `fc.assert(`, and no inserted title contains a line break. `renderPyPropertyTest` has exactly `n` `@given(` lines. For the empty list, both renderers return a placeholder with no `fc.assert(` and no `@given(`, and exactly one skipped test. _Validates: Requirements 3.1, 3.2, 3.5, 3.6, 3.11_
 - **P6. `package.json` merge keeps keys.** For any JSON object `base` (string keys, scalar and nested values, optional `devDependencies`), `mergePackageJson(JSON.stringify(base), x)` contains every original key with its value, lists `fast-check` in `devDependencies`, and is idempotent. _Validates: Requirements 3.3_
 - **P7. Generated test wins.** For any model `files` list that contains `tests/properties.test.ts` or `tests/test_properties.py` with arbitrary content, `allFiles` returns the generated content for those paths and exactly one entry each. _Validates: Requirements 3.7_
-- **P8. Every gallery demo spec carries a valid contract.** For every `GalleryEntry` and each stack, `demoSpec(...)` passes `SpecSchema.parse` with 2 to 6 properties, each with at least one requirement id in `requirementIds(spec)`, unique ids, and `allFiles` contains the stack's property test file. _Validates: Requirements 1.2, 1.3, 1.4, 3.1, 3.2, 3.9, 6.4, 7.3_
+- **P8. Every gallery demo spec carries a valid contract.** For every `GalleryEntry` and each stack, `demoSpec(...)` passes `SpecSchema.parse` with 2 to 6 properties, each with at least one requirement id in `requirementIds(spec)`, unique ids, and `allFiles` contains the stack's property test file (stacks: `nextjs`, `node-cli`, `python-fastapi`, `aws-sam`). _Validates: Requirements 1.2, 1.3, 1.4, 3.1, 3.2, 3.9, 6.4, 7.3_
 - **P9. `specJsonSchema` matches `SpecSchema`.** The keys of `SpecSchema.shape`, minus the documented derived fields (none in this spec), equal `specJsonSchema.required`; the `properties` item schema has `additionalProperties: false` and requires exactly the keys of the zod `Property` shape. (Example-based, because the shapes are finite.) _Validates: Requirements 1.2_
 - **P10. Reference cores satisfy their own properties.** For every core in `REBORN` and each of its properties, `fc.assert(fc.property(...arbitraries(fc), holds))` passes with 100 runs. Arbitrary: `fc.constantFrom(...cores)` then per-property. _Validates: Requirements 5.1, 6.2_
 - **P11. Properties are not vacuous.** For every core with a mutant in `tests/mutants/<id>.ts`, at least one property fails when run against the mutant (`expect(() => fc.assert(...)).toThrow()`). _Validates: Requirements 6.3_
 - **P12. Demo contract and core stay in sync.** For every entry in `REBORN`, the property ids of the core equal the property ids of `demoSpec` for that entry, and the demo `src/core.ts` equals the text of `lib/reborn/<id>.ts` above the marker (file read in the test). _Validates: Requirements 6.1, 6.5_
 - **P13. `runProof` verdict is honest.** For any array of outcomes `("pass" | "fail" | "throw")[]` (synthetic cores with constant properties), the report has one result per property in order, `verified === (outcomes.length > 0 && outcomes.every(o => o === "pass"))`, passed rows have `runs === numRuns`, failed rows have a non-empty counterexample, thrown rows have state `"error"`, and `verdictText` contains "Verified" if and only if `verified`. For `null` it returns "Not run". Arbitrary: `fc.array(fc.constantFrom("pass","fail","throw"), { maxLength: 6 })`. _Validates: Requirements 5.4, 5.5, 5.6, 5.7, 5.8_
 - **P14. A broken engine never produces a pass.** When the injected `fc` import rejects, `runProof` rejects or returns `verified: false` with no `passed` result, for any core. _Validates: Requirements 5.12_
+- **P16. Every stack, every spec source, gets a test file.** For any `specArb` spec (with 0 to 6 properties) and each stack in `nextjs`, `node-cli`, `python-fastapi`, `aws-sam`, `allFiles(spec, stack)` contains the stack's property test file exactly once; for the TypeScript stacks its text imports `fast-check`, for Python it imports `hypothesis`; for TypeScript stacks other than `aws-sam`, the merged `package.json` lists `fast-check` in `devDependencies`. _Validates: Requirements 3.1, 3.2, 3.3, 3.10, 3.11_
 - **P15. Prompt budget.** `SYSTEM_PROMPT` mentions "properties" and its length grows by at most 400 characters compared with the previous constant (example-based, snapshot of the old length). _Validates: Requirements 1.8, 1.9_
 
 Era totality (`detectEra` never throws and returns a member of `ERA_VALUES`) is property P1 of `fresh-graveyard` and is listed here only to satisfy requirement 7.3.

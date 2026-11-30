@@ -2,7 +2,7 @@
 
 ## Overview
 
-A new stack option `aws-sam` plus a pure module `lib/aws.ts` that maps dead components to AWS services, renders a SAM `template.yaml`, and renders the "AWS afterlife" table. Scope is **templates and docs only**: no AWS account, no deployment, no runtime AWS calls from GhostWriter. The template is validated locally by Vitest (YAML parse with CloudFormation tags) and, if installed, by `cfn-lint`.
+Under the product tagline "The afterlife of sunset platforms.", a new stack option `aws-sam` plus a pure module `lib/aws.ts` that maps dead components to AWS services, renders a SAM `template.yaml`, and renders the "AWS afterlife" table. Scope is **templates and docs only**: no AWS account, no deployment, no runtime AWS calls from GhostWriter. The template is validated with **`cfn-lint` only**, through `npm run lint:cfn` (cfn-lint 1.61.0 at `~/.local/bin/cfn-lint`). There is no Vitest YAML parser; Vitest and `fast-check` check only the generator's text output.
 
 Decisions:
 
@@ -14,6 +14,9 @@ Decisions:
 | Functions | `ApiFunction` for HTTP, `JobFunction` only when a schedule exists | One function per trigger shape; scheduled input is not an HTTP event. |
 | TypeScript build | `Metadata.BuildMethod: esbuild`, `CodeUri: src/`, `EntryPoints: [handler.ts]` | Mirrors the SAM docs example (directory plus entry file), so the handler path `handler.api` resolves without guessing. |
 | Derived `afterlife` field | In `SpecSchema` with `.default([])`, excluded from `specJsonSchema` | The mapping is computed, so asking the model for it wastes tokens and invites errors. A named `DERIVED_FIELDS` list keeps the schema-parity test honest. |
+| Validation | `cfn-lint` only, via `scripts/lint-cfn.ts` run by `tsx` (`npm run lint:cfn`) | Owner scope. A real linter knows CloudFormation and the SAM transform; a hand-rolled YAML parse in Vitest would only check our own assumptions. No `yaml` dependency, no `sam` in any script. |
+| Where `validate` lives | `src/validate.ts`, separate from `src/core.ts` | The demo `src/core.ts` must stay byte-identical to the Proof panel's reference core (`proof-of-resurrection` req 6.5), so the Lambda-facing `validate`/`runJob` go in their own file. |
+| Property test file | Reused from `proof-of-resurrection` `contractFiles` | One renderer for every stack; this spec adds no second copy and no second `fast-check` entry. |
 | Rows not generated | Step Functions and S3 + CloudFront are documented, not generated | Keeps the template small and verifiable. The table says so in a `Generated` column. |
 | Security baseline | SSE and point-in-time recovery on the table, X-Ray `Tracing: Active`, SAM policy templates only | From the `aws-sam` power's CloudFormation guide. Customer-managed KMS keys, DLQs and alarms are out of scope for a starter and are listed in the README as next steps. |
 
@@ -32,9 +35,9 @@ flowchart LR
   subgraph app [app/]
     UI["GhostWriter.tsx\nstack option, AfterContent: AWS afterlife"]
   end
-  subgraph tests [tests/]
-    Y["cfn-yaml.ts parseCfn"]
-    T["aws-template.test.ts\naws.property.test.ts\naws-cfnlint.test.ts (optional)"]
+  subgraph checks [checks]
+    L["scripts/lint-cfn.ts\nnpm run lint:cfn"]
+    T["tests/aws.property.test.ts\n(text-level fast-check)"]
   end
   ER --> AWS
   AWS --> SC
@@ -43,9 +46,10 @@ flowchart LR
   CT --> MD
   MD --> ZIP[("zip: template.yaml, src/handler.ts,\nREADME, package.json, tests/")]
   MD --> UI
-  ZIP -. parsed by .-> Y
-  Y --> T
-  ZIP -. "user runs: sam validate --lint,\nsam build, sam deploy --guided" .-> AWSCLOUD[("AWS (user's account)")]
+  AWS --> L
+  L -. "tmp dir, cfn-lint" .-> CFN[("cfn-lint 1.61.0")]
+  AWS --> T
+  ZIP -. "user runs: cfn-lint, then\nsam build, sam deploy --guided" .-> AWSCLOUD[("AWS (user's account)")]
 ```
 
 ## Components and Interfaces
@@ -99,15 +103,15 @@ export const DERIVED_FIELDS = ["afterlife"] as const;   // excluded from specJso
 ```
 
 ```typescript
-// tests/cfn-yaml.ts
-import { parse, type ScalarTag, type CollectionTag } from "yaml";
-export function parseCfn(text: string): unknown;
-// customTags: scalar and sequence variants where CloudFormation allows both
-//   !Ref x          -> { Ref: "x" }
-//   !GetAtt A.B     -> { "Fn::GetAtt": ["A", "B"] }   (sequence form passes through)
-//   !Sub "s"        -> { "Fn::Sub": "s" }              (sequence form: [string, map])
-//   !Join/!Select/!Split/!If/!Equals/!Not/!And/!Or/!FindInMap/!Cidr  (sequence)
-//   !ImportValue/!Base64/!GetAZs/!Condition (scalar or nested)
+// scripts/lint-cfn.ts  (run: npm run lint:cfn -> "tsx scripts/lint-cfn.ts")
+// for each GalleryEntry:
+//   spec  = demoSpec({ text: entry.snippet, mode: "legacy", stack: "aws-sam" })
+//   files = allFiles(spec, "aws-sam")
+//   write files["template.yaml"] to <tmp>/<entry.id>/template.yaml
+//   spawnSync(cfnLint, ["template.yaml"], { cwd: <tmp>/<entry.id> })   // no shell
+// print "<id>: ok" or the cfn-lint output; exit 1 on any failure or when cfn-lint is not found
+// cfnLint = process.env.CFN_LINT ?? "cfn-lint" (PATH) ?? `${HOME}/.local/bin/cfn-lint`
+// finally: rmSync(<tmp>, { recursive: true, force: true })
 ```
 
 UI: `app/components/GhostWriter.tsx` adds `<option value="aws-sam">AWS serverless: Lambda + DynamoDB + HTTP API (SAM)</option>`; `AfterContent` adds a `☁️ AWS afterlife` section (`<ul>` of "dead component → AWS service") when `spec.afterlife.length > 0`; `allFiles(res.spec, stack)` receives the stack that was submitted.
@@ -124,15 +128,14 @@ Keywords use `matchesKeyword` (whole word, case-insensitive). Rows with no keywo
 | `parse-class` | Parse class | DynamoDB | `AWS::Serverless::SimpleTable` | yes | `parse.object`, `parse.query` |
 | `parse-job` | Parse background job | EventBridge Scheduler | `ScheduleV2` event (`AWS::Scheduler::Schedule`) | yes | `parse.cloud.job` |
 | `pipes-module` | Yahoo Pipes module | Step Functions | `AWS::Serverless::StateMachine` | no | `yahoo pipes`, `pipe.run`, `pipes.yahoo.com` |
-| `static-assets` | Java applet / static assets | S3 + CloudFront | `AWS::S3::Bucket` + `AWS::CloudFront::Distribution` | no | `java.applet`, `<applet`, `appletviewer`, `japplet` |
+| `static-assets` | Static pages and assets (GeoCities pages, Flash SWF files) | S3 + CloudFront | `AWS::S3::Bucket` + `AWS::CloudFront::Distribution` | no | `geocities`, `webring`, `swf` |
 | `cgi-script` | CGI script | Lambda | `AWS::Serverless::Function` | yes | `cgi-bin`, `counter.cgi` |
-| `flat-file` | Flat file | DynamoDB | `AWS::Serverless::SimpleTable` | yes | `flat file`, `flatfile`, `buddy list`, `guestbook.txt` |
-| `wave-state` | Google Wave gadget shared state | DynamoDB | `AWS::Serverless::SimpleTable` | yes | `wave.getstate`, `wave.getviewer` |
+| `flat-file` | Flat file | DynamoDB | `AWS::Serverless::SimpleTable` | yes | `flat file`, `flatfile`, `buddy list`, `guestbook.txt`, `.m3u` |
 | `wml-deck` | WML deck | Lambda (HTTP API) | `AWS::Serverless::Function` | yes | `wml`, `.wml` |
 | `pebble-companion` | PebbleKit JS / companion app | Lambda (HTTP API) | `AWS::Serverless::Function` | yes | `pebblekit`, `appmessage` |
 | `batch-job` | Cron or batch job | EventBridge Scheduler | `ScheduleV2` event | yes | `crontab`, `cron job`, `batch job` |
 | `pebble-settings` | Synced watchface settings | DynamoDB | `AWS::Serverless::SimpleTable` | yes | (curated only) |
-| `wap-session` | Per-session game state | DynamoDB | `AWS::Serverless::SimpleTable` | yes | (curated only) |
+| `session-state` | Per-session game state | DynamoDB | `AWS::Serverless::SimpleTable` | yes | (curated only) |
 
 For rows whose AWS service is Lambda behind an HTTP API, the table cell reads "Lambda" and the note says "behind an HTTP API". `AwsService` stays a closed set of five.
 
@@ -143,10 +146,11 @@ Curated gallery plans (requirement 3.5):
 | `parse-cloud-code` | `parse-hook`, `parse-class`, `parse-job` |
 | `yahoo-pipes` | `pipes-module` |
 | `pebble-watchface` | `pebble-companion`, `pebble-settings` |
-| `google-wave-gadget` | `wave-state`, `static-assets` |
-| `java-applet` | `static-assets` |
-| `wap-snake` | `wml-deck`, `wap-session` |
+| `geocities-guestbook` | `cgi-script`, `flat-file`, `static-assets` |
+| `winamp-playlist` | `flat-file` |
+| `flash-game` | `static-assets`, `session-state` |
 | `icq-buddy-list` | `flat-file` |
+| `wap-snake` | `wml-deck`, `session-state` |
 
 Generated `template.yaml` (Parse, with schedule). Property names are confirmed against the docs listed under "Sources" except where the assumptions table says otherwise.
 
@@ -241,7 +245,7 @@ Generated `src/handler.ts` (about 40 lines; abbreviated):
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
-import { validate } from "./core";   // GhostWriter reference: the model/demo writes validate(item) -> string | null
+import { validate } from "./validate";   // the model/demo writes validate(item) -> string | null in src/validate.ts
 
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const json = (statusCode: number, body: unknown): APIGatewayProxyResultV2 =>
@@ -256,9 +260,9 @@ export async function api(event: APIGatewayProxyEventV2): Promise<APIGatewayProx
 export async function job(): Promise<void> { /* calls core.purge-style job; only emitted when plan.needsSchedule */ }
 ```
 
-For the demo and for LLM mode, `src/core.ts` must export `validate(item: unknown): string | null` in addition to its domain functions. The prompt line for `aws-sam` says so. The handler imports only `validate` (and `runJob` when scheduled); the 7 demo cores export both.
+For the demo and for LLM mode, `src/validate.ts` must export `validate(item: unknown): string | null` (and `runJob(items)` for scheduled plans). The prompt line for `aws-sam` says so. The handler imports only from `./validate`, so `src/core.ts` stays byte-identical to the Proof panel's reference core. `src/validate.ts` may import from `./core`; the 8 demo blueprints ship both files.
 
-README outline: purpose, "Run the tests (no AWS account needed)", `npm install`, `npm test`, "Validate the template", `sam validate --lint`, optional `cfn-lint template.yaml`, "Build and deploy (needs an AWS account)", `sam build`, `sam deploy --guided`, "Clean up", `sam delete`, "AWS afterlife" table, "Next steps" (KMS keys, DLQ, alarms, authoriser), and a statement that GhostWriter deployed nothing.
+README outline: purpose, "Run the tests (no AWS account needed)", `npm install`, `npm test`, "Validate the template", `pip install cfn-lint` and `cfn-lint template.yaml` (needs no AWS account), "Build and deploy (needs an AWS account)", `sam build`, `sam deploy --guided`, "Clean up", `sam delete`, "AWS afterlife" table, "Next steps" (KMS keys, DLQ, alarms, authoriser), and a statement that GhostWriter deployed nothing.
 
 ## Error Handling
 
@@ -267,7 +271,8 @@ README outline: purpose, "Run the tests (no AWS account needed)", `npm install`,
 - In LLM mode, any model file at a generated path (`template.yaml`, `src/handler.ts`, `package.json`, `tsconfig.json`, `README.md`) is dropped; `.kiro/` paths are already dropped by `safePath`.
 - The handler returns generic 400 and 500 bodies and never echoes `process.env`.
 - If `spec.afterlife` is absent (older saved response), `SpecSchema.default([])` fills it and the section is omitted.
-- `cfn-lint` missing: the optional test is skipped with a reason. `sam` CLI missing: nothing in CI depends on it.
+- `cfn-lint` missing: `npm run lint:cfn` exits non-zero with an install hint; `npm test` does not depend on it. The `sam` CLI is never called by any script or test.
+- `scripts/lint-cfn.ts` uses `spawnSync` with an argument array (no shell), writes only inside a directory it created under `os.tmpdir()`, and removes it in a `finally` block.
 - Table cells escape `|`, backslashes and line breaks; a long `note` is cut at 160 characters.
 
 ## Assumptions and open verification
@@ -276,12 +281,10 @@ README outline: purpose, "Run the tests (no AWS account needed)", `npm install`,
 |---|---|---|
 | `Runtime: nodejs24.x` is valid | Confirmed, Lambda runtimes page | none needed |
 | `FlexibleTimeWindow.Mode` is required inside the block and must be quoted | Confirmed in CloudFormation `AWS::Scheduler::Schedule FlexibleTimeWindow` page | none needed |
-| `Outputs.ApiUrl` pattern `https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/` | **Unconfirmed**: logical id `ServerlessHttpApi` is confirmed, the URL pattern is general API Gateway knowledge | Task 11 (`sam validate --lint`, then read the docs once more or deploy outside this session) |
-| `SSESpecification.SSEEnabled` and `PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled` | Top-level property names confirmed; nested key names come from the CloudFormation DynamoDB reference and the `aws-sam` power guide | Task 11 |
-| esbuild artefact resolves `Handler: handler.api` with `CodeUri: src/` and `OutExtension: .js=.mjs` | Inferred from the SAM docs TypeScript example; not stated for this exact layout | Task 11 (`sam build` if the CLI is available) |
-| `cfn-lint` understands the SAM transform | **Unconfirmed in the AWS docs fetched** | Task 11 (install in a virtualenv if network is allowed; otherwise skip and say so) |
-| `sam validate` may need a region | **Unconfirmed**; README words it as "may" | Task 11 |
-| SAM CLI bundles `cfn-lint` for `--lint` | **Unconfirmed**; the `sam validate` page says it runs through cfn-lint but not how it is installed | Task 11 |
+| `Outputs.ApiUrl` pattern `https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/` | **Unconfirmed**: logical id `ServerlessHttpApi` is confirmed, the URL pattern is general API Gateway knowledge | Task 10 (`npm run lint:cfn` checks that `!Sub` references resolve; re-read the docs once more; deployment is out of scope) |
+| `SSESpecification.SSEEnabled` and `PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled` | Top-level property names confirmed; nested key names come from the CloudFormation DynamoDB reference and the `aws-sam` power guide | Task 10 (`npm run lint:cfn` rejects unknown properties) |
+| esbuild artefact resolves `Handler: handler.api` with `CodeUri: src/` and `OutExtension: .js=.mjs` | Inferred from the SAM docs TypeScript example; `cfn-lint` cannot check the built artefact, so this stays unconfirmed until a user runs `sam build` | Not verified in this repository (no `sam` in any script); README tells the user to run `sam build` |
+| `cfn-lint` understands the SAM transform | **Unconfirmed in the AWS docs fetched**; cfn-lint 1.61.0 is installed locally | Task 10 (`npm run lint:cfn` on the 8 gallery templates) |
 
 ## Sources (AWS documentation, confirmed during this session)
 
@@ -296,7 +299,6 @@ README outline: purpose, "Run the tests (no AWS account needed)", `npm install`,
 - Policy templates: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-templates.html and https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-template-list.html (`DynamoDBCrudPolicy` and `DynamoDBReadPolicy` take `TableName`)
 - Generated resources for functions (implicit `ServerlessHttpApi`): https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-specification-generated-resources-function.html
 - TypeScript with esbuild: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-using-build-typescript.html
-- `sam validate`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-validate.html
 - `sam build`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-build.html
 - `sam deploy`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-deploy.html
 - cfn-lint in the CloudFormation guide: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-lint.html
@@ -322,19 +324,19 @@ Discrepancies found: none against `aws-target.md` (`nodejs24.x`, `DynamoDBCrudPo
 
 ## Correctness Properties
 
-Properties for GhostWriter's own tests, in `tests/aws.property.test.ts` unless noted. Each uses `fc.assert(fc.property(...))`, default runs, and a `// REQ-x.y` comment. Arbitraries in `tests/arbitraries.ts`: `componentIdsArb = fc.subarray([...COMPONENT_IDS])`, `projectNameArb = fc.string({ unit: "binary" })`, `slugArb`, `textArb = fc.string()`.
+Properties for GhostWriter's own tests, in `tests/aws.property.test.ts` unless noted. They check generator text only: no test parses YAML, and CloudFormation validity is checked by `npm run lint:cfn`. Each uses `fc.assert(fc.property(...))`, default runs, and a `// REQ-x.y` comment. Arbitraries in `tests/arbitraries.ts`: `componentIdsArb = fc.subarray([...COMPONENT_IDS])`, `projectNameArb = fc.string({ unit: "binary" })`, `slugArb`, `textArb = fc.string()`.
 
-- **A1. Every rendered template parses and has the required skeleton.** For any subset of component ids and any project name (including quotes, backslashes, line breaks, `*`, `: `, `#`, emoji), `parseCfn(renderTemplate(planFromIds(ids), opts))` does not throw, has `AWSTemplateFormatVersion === "2010-09-09"`, `Transform === "AWS::Serverless-2016-10-31"`, and non-empty `Resources` and `Outputs`. _Validates: Requirements 2.1, 2.9, 6.1, 6.2_
-- **A2. Schedule appears if and only if the plan needs one.** For any subset of ids, the parsed template contains an event of `Type: ScheduleV2` exactly when `plan.needsSchedule` is true; then its `FlexibleTimeWindow.Mode` is the string `"OFF"`, and the template text contains none of `ScheduleV2`, `AWS::Scheduler`, `JobFunction` otherwise. _Validates: Requirements 2.5, 2.6, 3.6, 6.4_
+- **A1. Every rendered template has the required skeleton.** For any subset of component ids and any project name (including quotes, backslashes, line breaks, `*`, `: `, `#`, emoji), the text of `renderTemplate(planFromIds(ids), opts)` starts with `AWSTemplateFormatVersion: "2010-09-09"`, contains the lines `Transform: AWS::Serverless-2016-10-31`, `Resources:` and `Outputs:`, contains exactly one `Description:` line, and `JSON.parse` of that line's value succeeds (the name is escaped on one line). _Validates: Requirements 2.1, 2.9_
+- **A2. Schedule appears if and only if the plan needs one.** For any subset of ids, the template text contains `Type: ScheduleV2` exactly when `plan.needsSchedule` is true; then it also contains the line `Mode: "OFF"` (quoted) and `Handler: handler.job`, and otherwise it contains none of `ScheduleV2`, `AWS::Scheduler`, `Schedule:`, `JobFunction`. _Validates: Requirements 2.5, 2.6, 3.6_
 - **A3. No account ids, regions or wildcards.** For any subset of ids and any project name, the template text, with the `Description` line removed (it carries user text), has no run of 12 digits, no AWS region literal matching `/\b(us|eu|ap|sa|ca|me|af|il|mx)(-gov)?-[a-z]+-\d\b/`, and no `Action: "*"`, `Resource: "*"` or `AKIA` token. (The Description line is excluded from the 12-digit check because the project name is user text.) _Validates: Requirements 2.7_
-- **A4. Least privilege and runtime.** For any subset of ids, every `AWS::Serverless::Function` has `Policies` whose entries are only `DynamoDBCrudPolicy` objects with `TableName: { Ref: "ItemsTable" }`, `ItemsTable` is an `AWS::Serverless::SimpleTable` without `ProvisionedThroughput`, and the effective runtime (function or `Globals.Function`) is `nodejs24.x`. _Validates: Requirements 2.2, 2.3, 2.4_
-- **A5. HTTP events are explicit.** For any subset of ids, every `HttpApi` event has `Path` starting with `/` and `Method` in `GET|POST|PUT|PATCH|DELETE`, and the template defines no `AWS::Serverless::Api` or `AWS::ApiGateway::*` resource. _Validates: Requirements 2.4, 2.10_
+- **A4. Least privilege and runtime.** For any subset of ids, the template text contains `Runtime: nodejs24.x` exactly once, the count of `Type: AWS::Serverless::Function` is 1, or 2 exactly when `needsSchedule`; the count of `DynamoDBCrudPolicy:` equals that function count; every `TableName:` under it is `!Ref ItemsTable`; the text contains `Type: AWS::Serverless::SimpleTable` and no `ProvisionedThroughput`. _Validates: Requirements 2.2, 2.3, 2.4_
+- **A5. HTTP events are explicit.** For any subset of ids, each `Type: HttpApi` line is followed within 3 lines by a `Path: /...` line and a `Method:` line with value in `GET|POST|PUT|PATCH|DELETE`, and the text contains no `AWS::Serverless::Api` and no `AWS::ApiGateway::`. _Validates: Requirements 2.4, 2.10_
 - **A6. Mapping is total, deterministic and whole-word.** For any string, `mapComponents` does not throw, returns unique `componentId`s in table order, and equals a second call. For any keyword `k` of any component and any non-empty `[A-Za-z0-9_]` string `w` (when the keyword's edge is a word character), `mapComponents(w + k + w)` does not contain that component unless another keyword of it matches. _Validates: Requirements 3.4, 3.7_
 - **A7. Every mapping row is well-formed.** For any subset of ids, each `AwsMapping` has non-empty strings, `awsService` in the closed set, `docUrl` starting with `https://docs.aws.amazon.com/`, `generated` true exactly when the service is Lambda, DynamoDB or EventBridge Scheduler, and `awsAfterlifeMd` has one table row per mapping with no unescaped `|` from `note` or `deadComponent` (checked by splitting each row on unescaped `|` into exactly the 4 columns `Dead component`, `AWS service` (with the doc link inside the cell), `Resource`, `Generated`). _Validates: Requirements 3.8, 3.9, 4.3, 4.5_
-- **A8. Gallery plans are curated.** For every `GalleryEntry`, `planFor(entry.snippet).mappings` has the component ids from the curated table in order, and `needsSchedule` is true only for `parse-cloud-code`. Arbitrary: `fc.constantFrom(...GALLERY)`. _Validates: Requirements 3.5, 3.6, 6.3_
-- **A9. Starter files are safe and complete.** For every `GalleryEntry` and for specs from `specArb` with stack `aws-sam`, `allFiles` includes `template.yaml`, `src/handler.ts`, `package.json`, `tsconfig.json`, `README.md`; every path satisfies `safePath(p) === p`; `package.json` parses as JSON and lists the dependencies from requirement 1.6; `src/handler.ts` contains `process.env.TABLE_NAME` and no other `process.env` access; a model file at a generated path never survives. _Validates: Requirements 1.4, 1.6, 5.1, 5.2, 6.7_
-- **A10. README commands are present and ordered.** For every gallery spec on `aws-sam`, the README contains `npm install`, `npm test`, `sam validate --lint`, `sam build`, `sam deploy --guided`, `sam delete` in that order, and the text "needs an AWS account" appears after `sam deploy --guided`'s section heading. _Validates: Requirements 5.5, 5.6, 5.7_
+- **A8. Gallery plans are curated.** For every one of the 8 `GalleryEntry` values, `planFor(entry.snippet).mappings` has the component ids from the curated table in order, and `needsSchedule` is true only for `parse-cloud-code`. Arbitrary: `fc.constantFrom(...GALLERY)`. _Validates: Requirements 3.5, 3.6_
+- **A9. Starter files are safe and complete.** For every `GalleryEntry` and for specs from `specArb` with stack `aws-sam`, `allFiles` includes `template.yaml`, `src/handler.ts`, `package.json`, `tsconfig.json`, `README.md` and `tests/properties.test.ts` (a placeholder when the spec has no properties); every path satisfies `safePath(p) === p`; `package.json` parses as JSON, lists the dependencies from requirement 1.6 and contains no `yaml` entry; `src/handler.ts` imports from `./validate`, contains `process.env.TABLE_NAME` and no other `process.env` access; a model file at a generated path never survives. _Validates: Requirements 1.4, 1.5, 1.6, 5.1, 5.2, 6.6, 6.7_
+- **A10. README commands are present and ordered.** For every gallery spec on `aws-sam`, the README contains `npm install`, `npm test`, `cfn-lint template.yaml`, `sam build`, `sam deploy --guided`, `sam delete` in that order, and the text "needs an AWS account" appears after `sam deploy --guided`'s section heading. _Validates: Requirements 5.5, 5.6, 5.7_
 - **A11. Other stacks are unchanged.** For any spec and each of `nextjs`, `node-cli`, `python-fastapi`, `allFiles(spec, stack)` has no `template.yaml`, and its non-design files equal the output of the previous revision of `allFiles` (compared with a recorded snapshot of the key set). _Validates: Requirements 1.7_
 - **A12. Derived fields stay out of the model schema.** The keys of `SpecSchema.shape` minus `DERIVED_FIELDS` equal `specJsonSchema.required`; `DERIVED_FIELDS` equals `["afterlife"]`; `SpecSchema.parse` of a spec without `afterlife` yields `[]`. (Example-based; shapes are finite.) _Validates: Requirements 4.1, 4.2_
-- **A13. Tag parser accepts every supported tag.** For each tag in the supported list and any simple scalar or non-empty sequence of scalars, `parseCfn` of a document using that tag does not throw and returns an object with the matching long-form key (`Ref` or `Fn::...`). For invalid YAML (an unterminated flow sequence), it throws. _Validates: Requirements 6.1, 6.2_
-- **A14. Optional `cfn-lint` run.** WHERE `cfn-lint` is installed, `cfn-lint template.yaml` exits 0 for every gallery template (example-based, `it.skipIf`). _Validates: Requirements 6.5_
+
+Not a Vitest test: `npm run lint:cfn` (requirement 6) runs `cfn-lint` on the `aws-sam` template of every gallery entry; it is the only template validation and is run in the verify task.
