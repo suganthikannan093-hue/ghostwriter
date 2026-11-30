@@ -104,4 +104,4 @@ Approved scope only: fresh gallery (Parse, Yahoo Pipes, Pebble in; Clippy, MySpa
 | Presentation | 3.5 | **3.5** | 7 | Script and 25 s of footage are ready; the video itself is not recorded |
 | **Average** | **4.8** | **5.9** | **6.7** | Close to the 6.8 projection; Presentation is the single biggest lever left |
 
-**Remaining gaps:** the video (20% of the score and Best Demo), Kiro IDE shots (Specs panel, Start task, a save hook firing), no user evidence, and the push/redeploy so judges see the new build. GhostWriter stays substantially different from the owner's other entry (Hexproof, agent security in Frankenstein): no shared code, idea or category.
+**Remaining gaps:** the video (20% of the score and Best Demo), Kiro IDE shots (Specs panel, Start task, a save hook firing), no user evidence, and the push/redeploy so judges see the new build. GhostWriter stays substantially different from the owner's other entry (a different idea in a different category): no shared code, idea or category.

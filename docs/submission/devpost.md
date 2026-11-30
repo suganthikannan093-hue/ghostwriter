@@ -1,6 +1,6 @@
 # Devpost draft: GhostWriter (Kiroween 2026, second entry)
 
-> DRAFT ONLY. Nothing has been submitted. Before pasting this into Devpost, Suganthi must confirm the title, category and every link: the repo state she wants judges to see (`kiroween-final` is unpushed), a Vercel redeploy, and a public YouTube video under 3 minutes. GhostWriter is a separate entry from Hexproof and shares no code with it.
+> DRAFT ONLY. Nothing has been submitted. Before pasting this into Devpost, Suganthi must confirm the title, category and every link: the repo state she wants judges to see (`kiroween-final` is unpushed), a Vercel redeploy, and a public YouTube video under 3 minutes. GhostWriter is a separate entry from the owner's other Kiroween project and shares no code with it.
 
 **Title:** GhostWriter: The Afterlife of Sunset Platforms
 
