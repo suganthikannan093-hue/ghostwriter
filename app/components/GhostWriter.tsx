@@ -54,6 +54,18 @@ function AfterContent({ res }: { res: ResurrectResponse }) {
           ))}
         </ul>
       </div>
+      {spec.afterlife.length > 0 && (
+        <div className="after-section">
+          <h3>☁️ AWS afterlife</h3>
+          <ul className="after-checklist">
+            {spec.afterlife.map((m) => (
+              <li key={m.componentId}>
+                <span>{m.deadComponent} <span aria-hidden="true">→</span><span className="sr-only"> becomes </span> {m.awsService}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="after-section">
         <h3>📂 Generated Files</h3>
         <ul className="after-filetree">
@@ -276,7 +288,7 @@ export default function GhostWriter() {
         <div>
           <h1>Ghost<span>Writer</span></h1>
           <p className="sub">The afterlife of sunset platforms.</p>
-          <p className="sub2">Paste what&apos;s left of a sunset platform. Get a Kiro spec, a behavioural contract and a runnable starter.</p>
+          <p className="sub2">Paste what&apos;s left of a sunset platform. Get a Kiro spec, a behavioural contract, a runnable starter and an AWS migration plan.</p>
         </div>
         {serverDemo !== null && (
           <span className={`badge ${demoActive ? "demo" : "live"}`}>
@@ -335,6 +347,7 @@ export default function GhostWriter() {
             <option value="nextjs">Next.js + TypeScript</option>
             <option value="node-cli">Node.js CLI (TypeScript)</option>
             <option value="python-fastapi">Python FastAPI</option>
+            <option value="aws-sam">AWS serverless: Lambda + DynamoDB + HTTP API (SAM)</option>
           </select>
           {!serverDemo && (
             <label style={{ textTransform: "none", letterSpacing: 0 }}>

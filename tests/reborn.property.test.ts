@@ -13,7 +13,8 @@ import type { RebornProperty } from "@/lib/reborn/types";
 
 const cores = Object.values(REBORN);
 
-const check = (p: RebornProperty) => fc.assert(fc.property(...(p.arbitraries(fc) as [never]), p.holds as (a: never) => boolean));
+const check = (p: RebornProperty, numRuns?: number) =>
+  fc.assert(fc.property(...(p.arbitraries(fc) as [never]), p.holds as (a: never) => boolean), numRuns ? { numRuns } : undefined);
 
 describe("reference cores", () => {
   // REQ-5.1, 6.2: For every reference core and each of its properties, 100 runs of fast-check pass.
@@ -36,7 +37,9 @@ describe("reference cores", () => {
   for (const [id, props] of mutants) {
     it(`P11: the ${id} mutant is caught`, () => {
       const failures = props.filter((p) => {
-        try { check(p); return false; } catch { return true; }
+        // 500 runs, not the default 100: random Snake moves on a 5x3 grid rarely reach food, so 100 runs missed the
+        // no-growth mutant in about half of all seeds (500 runs missed it in 0 of 200 seeds).
+        try { check(p, 500); return false; } catch { return true; }
       });
       if (failures.length === 0) throw new Error(`mutant of ${id} passed every property`);
     });

@@ -232,7 +232,7 @@ Resources:
 Outputs:
   ApiUrl:
     Description: HTTP API base URL
-    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"
   TableName:
     Value: !Ref ItemsTable
 ```
@@ -281,10 +281,10 @@ README outline: purpose, "Run the tests (no AWS account needed)", `npm install`,
 |---|---|---|
 | `Runtime: nodejs24.x` is valid | Confirmed, Lambda runtimes page | none needed |
 | `FlexibleTimeWindow.Mode` is required inside the block and must be quoted | Confirmed in CloudFormation `AWS::Scheduler::Schedule FlexibleTimeWindow` page | none needed |
-| `Outputs.ApiUrl` pattern `https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/` | **Unconfirmed**: logical id `ServerlessHttpApi` is confirmed, the URL pattern is general API Gateway knowledge | Task 10 (`npm run lint:cfn` checks that `!Sub` references resolve; re-read the docs once more; deployment is out of scope) |
-| `SSESpecification.SSEEnabled` and `PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled` | Top-level property names confirmed; nested key names come from the CloudFormation DynamoDB reference and the `aws-sam` power guide | Task 10 (`npm run lint:cfn` rejects unknown properties) |
-| esbuild artefact resolves `Handler: handler.api` with `CodeUri: src/` and `OutExtension: .js=.mjs` | Inferred from the SAM docs TypeScript example; `cfn-lint` cannot check the built artefact, so this stays unconfirmed until a user runs `sam build` | Not verified in this repository (no `sam` in any script); README tells the user to run `sam build` |
-| `cfn-lint` understands the SAM transform | **Unconfirmed in the AWS docs fetched**; cfn-lint 1.61.0 is installed locally | Task 10 (`npm run lint:cfn` on the 8 gallery templates) |
+| `Outputs.ApiUrl` pattern `https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/` | **Confirmed in shape (task 10)**: the `AWS::Serverless::HttpApi` docs example builds its URL with `https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/${StageName}/`, and `StageName` defaults to `$default`, which has no path segment. `cfn-lint` resolves `${ServerlessHttpApi}` and rejects an unknown reference (E6001). The deployed URL itself is not checked: nothing is deployed | Task 10 |
+| `SSESpecification.SSEEnabled` and `PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled` | **Confirmed (task 10)** by `cfn-lint`: a misspelt `PointInTimeRecoveryEnabledX` gives E3002 and a misspelt `SSEEnabledX` gives E3003 (`SSEEnabled` is required) | Task 10 |
+| esbuild artefact resolves `Handler: handler.api` with `CodeUri: src/` and `OutExtension: .js=.mjs` | **Partly confirmed (task 10)**: the SAM TypeScript page uses `OutExtension: - .js=.mjs` with `Format: esm`, `EntryPoints`, `Sourcemap` and `External`. A direct `esbuild` run with the same options produced `handler.mjs`, which imported and exported `api` and `job`. That run found a defect: bundling the AWS SDK into an ESM file fails with "Dynamic require of node:https", so the template now sets `External: ["@aws-sdk/*"]` and `NODE_OPTIONS: --enable-source-maps`. `sam build` itself was never run | Not verified in this repository (no `sam` in any script); README tells the user to run `sam build` |
+| `cfn-lint` understands the SAM transform | **Confirmed by running it (task 10)**: cfn-lint 1.61.0 passes all 8 gallery templates, expands the transform (its error text lists `ServerlessHttpApi`, `ApiFunctionRole` and the schedule permission) and reports bad `ScheduleV2` and `FlexibleTimeWindow` values | Task 10 |
 
 ## Sources (AWS documentation, confirmed during this session)
 
@@ -321,6 +321,12 @@ Research was delegated to a sub-agent (`invoke_sub_agent`, agent `general-task-e
 - `fetch::fetch` and `web_fetch`: never called.
 
 Discrepancies found: none against `aws-target.md` (`nodejs24.x`, `DynamoDBCrudPolicy`, `ScheduleV2`, pay-per-request default). Two additions: quote `"OFF"`, and note that the SAM page marks `FlexibleTimeWindow` optional while the CloudFormation schema requires `Mode` inside it. SAM's `Timeout` default is 3 seconds and `MemorySize` has no documented default, so the template sets both. The docs examples use older runtimes (`nodejs20.x`, `nodejs12.x`); they are examples only.
+
+### Implementation session (task 10)
+
+The implementing agent had `read`, `write` and `shell` only: no `aws-docs` MCP tools and no `aws-sam` power tools. It read public AWS documentation pages with `curl` (the SAM TypeScript build page, `AWS::Serverless::HttpApi`, `AWS::Serverless::SimpleTable`, generated resources for functions) and probed `cfn-lint` with deliberately broken templates. The two nested SimpleTable key names were checked by `cfn-lint`, not by a docs page. Nothing was deployed and `sam` was never run.
+
+Changes from this session: `Outputs.ApiUrl` uses `${AWS::URLSuffix}`; the esbuild block gained `External: ["@aws-sdk/*"]`; `Globals.Function` gained `NODE_OPTIONS: --enable-source-maps`; `allFiles` builds the AWS plan from `spec.afterlife` (the derived field) instead of `planFor(spec.intro)`, because the intro holds only 280 characters of the input and cannot match a gallery snippet; `planFromIds` keeps the order it is given so curated plans keep their order.
 
 ## Correctness Properties
 

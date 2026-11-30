@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: "lib/aws*.ts"
+fileMatchPattern: "{lib/aws*.ts,tests/aws*.ts,scripts/lint-cfn.ts}"
 ---
 
 # AWS Serverless Target Rules
@@ -88,4 +88,6 @@ Prefer SAM policy templates over inline `Action: "*"` policies:
 - `Globals.Function.MemorySize` default 128 MB; only raise with justification.
 - All environment variables via `!Sub`, `!Ref`, or SSM parameters — never literal secret values.
 - `AutoPublishAlias: live` for functions that need gradual traffic shifting.
-- Output the API URL via `Outputs.ApiUrl`.
+- Output the API URL via `Outputs.ApiUrl`: `!Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/"`. The implicit HttpApi uses the `$default` stage, so the URL has no stage path (pattern from the `AWS::Serverless::HttpApi` docs example).
+- ESM bundles of the AWS SDK fail at runtime with "Dynamic require of node:https is not supported". Mark `@aws-sdk/*` as `External` in the esbuild `BuildProperties` (the `nodejs24.x` runtime ships SDK v3) and set `NODE_OPTIONS: --enable-source-maps` when `Sourcemap: true`. Both are documented on the SAM "Building TypeScript" page.
+- Validate templates with `cfn-lint` only (`npm run lint:cfn`); do not run `sam` or call AWS from scripts or tests.

@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { AWS_SERVICES } from "./aws";
 
 export const MIN_INPUT = 20;
 export const MAX_INPUT = 8000;
 export const InputSchema = z.object({
   text: z.string().trim().min(MIN_INPUT, "Paste at least 20 characters of your old idea or code.").max(MAX_INPUT),
   mode: z.enum(["idea", "legacy"]).default("idea"),
-  stack: z.enum(["nextjs", "node-cli", "python-fastapi"]).default("nextjs"),
+  stack: z.enum(["nextjs", "node-cli", "python-fastapi", "aws-sam"]).default("nextjs"),
 });
 export type ResurrectInput = z.infer<typeof InputSchema>;
 export type Stack = ResurrectInput["stack"];
@@ -18,6 +19,14 @@ const Property = z.object({
   requirements: z.array(z.string()), arbitraries: z.string(), check: z.string(),
 });
 export type Property = z.infer<typeof Property>;
+
+const AwsMappingSchema = z.object({
+  componentId: z.string(), deadComponent: z.string(), awsService: z.enum(AWS_SERVICES),
+  resource: z.string(), note: z.string(), generated: z.boolean(), docUrl: z.string(),
+});
+
+/** Fields that `lib/` computes. They stay in `SpecSchema` (with a default) and out of `specJsonSchema`. */
+export const DERIVED_FIELDS = ["afterlife"] as const;
 
 export const SpecSchema = z.object({
   projectName: z.string(),
@@ -39,6 +48,8 @@ export const SpecSchema = z.object({
   steering: z.object({ product: z.string(), tech: z.string(), structure: z.string() }),
   files: z.array(File),
   properties: z.array(Property),
+  /** Derived: the AWS afterlife mapping from `planFor(input.text)`. Never requested from the model. */
+  afterlife: z.array(AwsMappingSchema).default([]),
 });
 export type Spec = z.infer<typeof SpecSchema>;
 export type Source = "openai" | "demo";

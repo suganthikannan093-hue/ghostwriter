@@ -302,6 +302,7 @@ footer { margin-top:26px; color:var(--muted); font-size:12px; text-align:center;
 .after-filetree { list-style: none; margin: 0; padding: 0; }
 .after-filetree li { font: 12px/1.6 ui-monospace, Menlo, monospace; color: var(--muted); padding: 2px 0; }
 .after-filetree li.kiro { color: #ffb26b; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ── Before / After combined panel ───────────────────────────────────────────
    Two columns on wide screens; stacks vertically at ≤900px.

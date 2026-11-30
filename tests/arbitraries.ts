@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { ERA_VALUES, GALLERY, galleryMatch } from "@/lib/eras";
 import type { Property, Spec } from "@/lib/schema";
 import { demoSpec } from "@/lib/demo";
+import { COMPONENT_IDS } from "@/lib/aws";
 
 /** Any of the 8 gallery entries. */
 export const galleryEntryArb = fc.constantFrom(...GALLERY);
@@ -19,7 +20,7 @@ export const noGalleryMatch = (s: string): boolean => galleryMatch(s) === null;
 export const anyTextArb = fc.oneof(fc.string(), fc.string({ unit: "binary" }));
 
 /** Every starter stack value accepted by the input schema. */
-export const stackArb = fc.constantFrom("nextjs" as const, "node-cli" as const, "python-fastapi" as const);
+export const stackArb = fc.constantFrom("nextjs" as const, "node-cli" as const, "python-fastapi" as const, "aws-sam" as const);
 
 /** Every stack that gets a property test file (`aws-sam` arrives with the aws-afterlife spec). */
 export const contractStackArb = fc.constantFrom("nextjs" as const, "node-cli" as const, "python-fastapi" as const, "aws-sam" as const);
@@ -71,3 +72,23 @@ export const specArb: fc.Arbitrary<Spec> = fc
 
 /** One outcome per synthetic property. */
 export const outcomeArb = fc.array(fc.constantFrom("pass" as const, "fail" as const, "throw" as const), { maxLength: 6 });
+
+
+// ── aws-afterlife arbitraries ─────────────────────────────────────────────────
+
+/** Any subset of the component ids in `lib/aws.ts`. */
+export const componentIdsArb = fc.subarray([...COMPONENT_IDS]);
+
+/** Project names, including quotes, backslashes, line breaks, `*`, `: `, `#`, emoji, control characters and lone surrogates. */
+export const projectNameArb = fc.oneof(
+  fc.string({ unit: "binary" }),
+  fc.string({ unit: "grapheme" }),
+  hostileTextArb,
+  fc.constantFrom('say "hi"', "back\\slash", "line\nbreak", "* star: colon # hash", "👻 ghost", "\u2028\u2029", "\ud800 lone"),
+);
+
+/** Kebab-case slugs. */
+export const slugArb = fc.stringMatching(/^[a-z0-9]{1,8}(-[a-z0-9]{1,8}){0,2}$/);
+
+/** Any text. */
+export const textArb = fc.string();

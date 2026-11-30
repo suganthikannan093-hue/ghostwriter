@@ -2,6 +2,7 @@ import { SpecSchema, specJsonSchema, type ResurrectInput, type ResurrectResponse
 import { SYSTEM_PROMPT, userPrompt } from "./prompt";
 import { demoSpec } from "./demo";
 import { sanitize } from "./safe";
+import { planFor } from "./aws";
 
 export class LlmError extends Error {
   constructor(message: string, public status = 502) { super(message); }
@@ -35,7 +36,7 @@ export async function resurrect(input: ResurrectInput, opts: { demo?: boolean } 
     if (choice?.message?.refusal) throw new LlmError("The model refused this input.", 422);
     const parsed = SpecSchema.safeParse(JSON.parse(String(choice?.message?.content ?? "{}")));
     if (!parsed.success) throw new LlmError("Model returned an invalid spec shape.");
-    return { spec: sanitize(parsed.data), source: "openai", model, ms: Date.now() - t0 };
+    return { spec: sanitize({ ...parsed.data, afterlife: planFor(input.text).mappings }), source: "openai", model, ms: Date.now() - t0 };
   }
   throw new LlmError("OpenAI is busy (429/5xx). Try again shortly.", 503);
 }

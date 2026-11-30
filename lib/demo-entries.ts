@@ -121,7 +121,7 @@ const GEO_PROPS = [
   prop("guestbook-newest-first", "The guestbook lists entries newest first",
     "For any signing times, the listing contains every entry once and never has an older entry before a newer one.", ["3.1", "3.2"],
     "fc.array(fc.integer({ min: 0, max: 1000 }))",
-    '(times) => { let e = []; times.forEach((t, i) => { const r = core.sign(e, "n" + i, "m", t); if (Array.isArray(r)) e = r; }); const out = core.newestFirst(e); return out.length === times.length && out.every((x, i) => i === 0 || out[i - 1].at >= x.at); }'),
+    '(times) => { let e: core.Entry[] = []; times.forEach((t, i) => { const r = core.sign(e, "n" + i, "m", t); if (Array.isArray(r)) e = r; }); const out = core.newestFirst(e); return out.length === times.length && out.every((x, i) => i === 0 || out[i - 1].at >= x.at); }'),
   prop("guestbook-rejects-empty-fields", "An empty name or message is rejected",
     "For any text, signing with a blank name or a blank message returns an error.", ["2.1", "2.2"],
     'fc.constantFrom("", " ", "\\t"), fc.string()',
@@ -152,7 +152,7 @@ const FLASH_PROPS = [
 ];
 
 const BUDDY_ADDS = 'fc.array(fc.record({ g: fc.constantFrom("A", "B", "C"), uin: fc.integer({ min: 1, max: 5 }) }))';
-const BUDDY_BUILD = 'let gs = []; for (const a of adds) gs = core.addBuddy(gs, a.g, { uin: a.uin, nick: "n", status: "online" });';
+const BUDDY_BUILD = 'let gs: core.Group[] = []; for (const a of adds) gs = core.addBuddy(gs, a.g, { uin: a.uin, nick: "n", status: "online" });';
 const ICQ_PROPS = [
   prop("buddy-in-exactly-one-group", "A buddy appears in exactly one group",
     "For any sequence of adds, no UIN is listed twice across all groups.", ["1.2", "2.1"], BUDDY_ADDS,

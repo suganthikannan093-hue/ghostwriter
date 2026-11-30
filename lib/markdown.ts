@@ -1,5 +1,6 @@
 import type { Spec } from "./schema";
 import { contractFiles, renderPropertiesMd, type ContractStack } from "./contract";
+import { awsAfterlifeMd, awsStarterFiles, planFromIds } from "./aws";
 
 /** Requirement ids ("1.1", "1.2", "2.1", ...) that match the numbering in `requirementsMd`. */
 export function requirementIds(spec: Spec): ReadonlySet<string> {
@@ -20,9 +21,12 @@ export function requirementsMd(s: Spec): string {
 export function designMd(s: Spec): string {
   const d = s.design;
   const contract = renderPropertiesMd(s.properties);
+  const afterlife = awsAfterlifeMd(s.afterlife ?? []);
   return [
     `# Design Document: ${s.projectName}`, "", "## Overview", "", d.overview, "", "## Revival plan", "", s.revivalPlan, "",
-    "## Architecture", "", d.architecture, "", "## Components and Interfaces", "",
+    "## Architecture", "", d.architecture, "",
+    ...(afterlife ? ["## AWS afterlife", "", afterlife, ""] : []),
+    "## Components and Interfaces", "",
     ...d.components.map((c) => `- **${c.name}** — ${c.responsibility}`), "",
     "## Data Models", "", d.dataModel, "", "## Error Handling", "", d.errorHandling, "",
     ...(contract ? [contract] : []),
@@ -80,5 +84,7 @@ export function kiroFiles(s: Spec): Record<string, string> {
 export function allFiles(s: Spec, stack: ContractStack = "nextjs"): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of s.files) out[f.path] = f.content;
-  return { ...out, ...kiroFiles(s), ...contractFiles(s, stack) }; // generated files win over model files
+  // Generated files win over model files. For aws-sam the plan comes from the derived `afterlife` rows.
+  const aws = stack === "aws-sam" ? awsStarterFiles(s, planFromIds((s.afterlife ?? []).map((m) => m.componentId))) : {};
+  return { ...out, ...kiroFiles(s), ...aws, ...contractFiles(s, stack) };
 }

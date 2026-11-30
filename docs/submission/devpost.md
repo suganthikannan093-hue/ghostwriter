@@ -32,7 +32,7 @@ Next.js 15 (App Router), React 19, strict TypeScript, zod, JSZip and Vitest (124
 | **Period-styled tombstones** and era detection | Spec mode wrote `period-tombstone` (24 EARS criteria and a property-style test in the Testing Strategy). The builder agent implemented it, resuming the same session after a service throttle without losing task state. **fileMatch steering** (`structure.md`) kept `lib/eras.ts` pure and tested | `.kiro/specs/period-tombstone/`, session 05 |
 | **Before / After**, accessibility and era accuracy | The read-only **`ghostwriter-reviewer` custom agent** audited the code and found that short keywords matched inside other words ("claim" matched AIM, `<Card>` matched WML), a wrong MySpace era, contrast failures and a focus gap. Kiro turned the review into a **third spec** (`resurrection-polish`: 32 criteria, 14 tasks) and implemented it. **IDE hooks** `a11y-contrast-check` and `gallery-demo-parity` now guard those regressions on save | session 06 → 07, `.kiro/hooks/` |
 | **Smoke-test fixes** ("plant **swap**" matched WAP; mobile badge) | Labelled **vibe sessions**: short prompts from headless-browser screenshots. We compare them honestly with spec work in `docs/KIRO.md` | sessions 08–10 |
-| **AWS-ready groundwork** *(planned feature)* | Kiro installed the AWS **`aws-sam` power**, added **conditional steering** `aws-target.md` (SAM rules with AWS doc citations, loaded only for `lib/aws*.ts`) and `pbt.md` (fast-check rules for `tests/**`), plus a **manual** `pitch.md`. The **AWS Documentation MCP server** is configured with no credentials | session 11 |
+| **AWS afterlife** *(templates and docs, validated locally with cfn-lint, nothing deployed)* | Kiro installed the AWS **`aws-sam` power**, added **conditional steering** `aws-target.md` (SAM rules with AWS doc citations, loaded only for `lib/aws*.ts`) and `pbt.md` (fast-check rules for `tests/**`), plus a **manual** `pitch.md`. The **AWS Documentation MCP server** is configured with no credentials | session 11 |
 | **The output itself** | Every resurrected zip contains `.kiro/specs`, `.kiro/steering` and a `spec-sync` hook, so the revived project continues in Kiro | `lib/markdown.ts` |
 
 Every Kiro session transcript is in `docs/kiro-logs/` (12 sessions). The write-up records which CLI hooks we verified (after-write and end-of-turn: yes; session-start in non-interactive mode: no) and which only fire in the IDE.
@@ -52,7 +52,7 @@ EARS criteria plus a read-only reviewer agent catch real bugs before users do. W
 
 ## What's next for GhostWriter
 - **Proof of resurrection:** a behavioural contract extracted from the dead artifact, enforced with fast-check property tests and run live in the browser.
-- **AWS afterlife:** a SAM starter (Lambda + DynamoDB + HTTP API) that maps dead components to AWS services, built with the `aws-sam` power and AWS docs MCP.
+- **AWS afterlife (shipped as templates and docs, validated locally with cfn-lint, nothing deployed):** a SAM starter (Lambda + DynamoDB + HTTP API) that maps dead components to AWS services. `npm run lint:cfn` checks the template of every gallery card.
 - **Fresher graveyard:** Parse.com, Yahoo Pipes, Pebble.
 - Upload a whole dead repo (zip) and resurrect it module by module.
 
