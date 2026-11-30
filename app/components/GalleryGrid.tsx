@@ -14,11 +14,11 @@ export default function GalleryGrid({ onSelect }: GalleryGridProps) {
   }
 
   return (
-    <section className="gallery-section" aria-label="Dead Tech Graveyard">
+    <section className="gallery-section" aria-label="Platform Graveyard">
       <h2 className="gallery-heading">
-        <span aria-hidden="true">🪦</span> Dead Tech Graveyard
+        <span aria-hidden="true">🪦</span> Platform Graveyard
       </h2>
-      <p className="gallery-sub">Click a card to load its snippet and resurrect it.</p>
+      <p className="gallery-sub">Click a card to load the remains of a shut-down platform.</p>
       <div className="gallery-grid">
         {GALLERY.map((entry) => (
           <div

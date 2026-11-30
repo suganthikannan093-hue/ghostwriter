@@ -2,15 +2,17 @@
 inclusion: manual
 ---
 
-> Status (23 Nov 2026): this is the *target* pitch for the planned proof-of-resurrection / aws-afterlife / fresh-graveyard specs. Those features are **not implemented yet**: the Kiro account hit its monthly request limit before the specs could be authored. Until they ship, the live app has the dead-tech gallery, period tombstones and Before/After only.
+> Status (30 Nov 2026): the `fresh-graveyard` spec has shipped (8 platform-sunset cards, `web-2.0` and `wearable` tombstones, tailored offline demo for every card). The `proof-of-resurrection` (property-based behavioural contract) and `aws-afterlife` (SAM starter) specs are **not implemented yet**; this file describes their target.
 
 # GhostWriter — Judge Pitch
+
+**The afterlife of sunset platforms.**
 
 When a platform dies, its behaviour shouldn't. GhostWriter resurrects dead tech (sunset platforms like Parse.com, Yahoo Pipes, Pebble, Flash) into a Kiro spec, a behavioural contract enforced by property-based tests, and an AWS serverless starter.
 
 ## What it does
 
-Paste any artefact from a dead or abandoned platform — a GeoCities guestbook, a Winamp playlist, a Flash game stub, an ICQ buddy list, a MySpace profile, a Google Reader OPML, a WAP/Snake loop — and GhostWriter outputs:
+Paste any artefact from a dead or abandoned platform — Parse.com Cloud Code, a Yahoo Pipes pipe, a Pebble watchface, a GeoCities guestbook, a Winamp playlist, a Flash game stub, an ICQ buddy list, a WAP/Snake loop — and GhostWriter outputs:
 
 1. **A Kiro spec** — requirements, design, and tasks in the structured format Kiro understands, ready to open and run.
 2. **Property-based tests** — EARS-linked behavioural contracts written with fast-check that survive any implementation rewrite.
@@ -24,5 +26,5 @@ Abandonware is a knowledge problem, not a code problem. The logic lives in forma
 
 - **Kiro-native**: output is a spec zip that opens directly in Kiro and runs tasks out of the box.
 - **AWS-native**: the starter template uses SAM, EventBridge Scheduler, and DynamoDB — all pay-per-use, zero idle cost.
-- **Offline demo mode**: every gallery card (GeoCities, Winamp, Flash, ICQ, MySpace, Google Reader, WAP/Snake, Clippy) has a deterministic, tailored spec — no API key needed for a live demo.
+- **Offline demo mode**: every gallery card (Parse.com Cloud Code, Yahoo Pipes, Pebble, GeoCities, Winamp, Flash, ICQ, WAP/Snake) has a deterministic, tailored spec — no API key needed for a live demo.
 - **Spooky tone, serious output**: the UI speaks in epitaphs and causes of death; the generated specs are clean, production-ready, and earnest.

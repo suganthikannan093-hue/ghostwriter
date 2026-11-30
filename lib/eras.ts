@@ -6,10 +6,15 @@
  * String-literal union of all supported era identifiers.
  * "generic" is the fallback when no keywords match.
  */
-export type Era = "90s-web" | "early-2000s" | "flash" | "wap" | "generic";
+export type Era = "90s-web" | "early-2000s" | "web-2.0" | "wearable" | "flash" | "wap" | "generic";
 
 /** All valid Era values — used for exhaustiveness checks in tests. */
-export const ERA_VALUES: readonly Era[] = ["90s-web", "early-2000s", "flash", "wap", "generic"];
+export const ERA_VALUES: readonly Era[] = ["90s-web", "early-2000s", "web-2.0", "wearable", "flash", "wap", "generic"];
+
+/** CSS class for an era. "." is not safe in a class selector, so "web-2.0" becomes "era-web-2-0". */
+export function eraClass(era: Era): string {
+  return `era-${era.replace(/\./g, "-")}`;
+}
 
 // ── Gallery types and data ─────────────────────────────────────────────────────
 
@@ -20,11 +25,100 @@ export interface GalleryEntry {
   died: number;         // year effectively abandoned / shut down
   eraTag: string;       // short era label, e.g. "90s Web"
   causeOfDeath: string; // witty one-liner
-  snippet: string;      // authentic code/config fragment (~10–20 lines)
+  snippet: string;      // authentic code/config fragment (~10–25 lines)
   era: Era;             // canonical era for the tombstone (authoritative, used before detectEra)
 }
 
-export const GALLERY: readonly GalleryEntry[] = [
+/** Order matters: Parse.com Cloud Code is the first card. */
+export const GALLERY = [
+  {
+    id: "parse-cloud-code",
+    name: "Parse.com Cloud Code",
+    born: 2011,
+    died: 2017,
+    eraTag: "Mobile BaaS",
+    era: "web-2.0",
+    causeOfDeath: "Facebook announced the shutdown on 28 January 2016 and switched Parse off a year later, giving developers one year to migrate their apps and data. Cloud Code went with it.",
+    snippet: `// Parse.com Cloud Code: cloud/main.js (2013)
+Parse.Cloud.beforeSave("GameScore", function(request, response) {
+  if (!request.object.get("playerName")) {
+    response.error("playerName is required");
+  } else {
+    response.success();
+  }
+});
+
+Parse.Cloud.afterSave("GameScore", function(request) {
+  var query = new Parse.Query("Player");
+  query.get(request.object.get("playerId"), {
+    success: function(player) {
+      player.increment("totalScore", request.object.get("score"));
+      player.save();
+    }
+  });
+});
+
+Parse.Cloud.job("purgeOldScores", function(request, status) {
+  // scheduled nightly from the Parse dashboard
+  status.success("purged");
+});`,
+  },
+  {
+    id: "yahoo-pipes",
+    name: "Yahoo Pipes",
+    born: 2007,
+    died: 2015,
+    eraTag: "Web 2.0 Mashup",
+    era: "web-2.0",
+    causeOfDeath: "Yahoo pulled the plug on 30 September 2015. Every mashup that fed on it went hungry.",
+    snippet: `# Yahoo Pipes pipe definition (pipes.yahoo.com/pipes/pipe.run?_id=hackercats&_render=rss)
+{ "name": "Hacker Cats", "modules": [
+  { "id": "sw-1", "type": "fetch",
+    "conf": { "URL": { "value": "http://news.ycombinator.com/rss" } } },
+  { "id": "sw-2", "type": "filter",
+    "conf": { "mode": { "value": "permit" },
+              "rules": [ { "field": { "value": "title" }, "op": { "value": "contains" }, "value": { "value": "cat" } } ] } },
+  { "id": "sw-3", "type": "sort",
+    "conf": { "KEY": [ { "field": { "value": "pubDate" }, "dir": { "value": "DESC" } } ] } },
+  { "id": "sw-4", "type": "truncate", "conf": { "count": { "value": "10" } } },
+  { "id": "_OUTPUT", "type": "output" } ],
+  "wires": [ { "src": "sw-1", "tgt": "sw-2" }, { "src": "sw-2", "tgt": "sw-3" },
+             { "src": "sw-3", "tgt": "sw-4" }, { "src": "sw-4", "tgt": "_OUTPUT" } ] }`,
+  },
+  {
+    id: "pebble-watchface",
+    name: "Pebble Watchface (C SDK)",
+    born: 2013,
+    died: 2016,
+    eraTag: "Smartwatch 1.0",
+    era: "wearable",
+    causeOfDeath: "Fitbit bought the assets in December 2016. The watches kept ticking; the company did not.",
+    snippet: `// Pebble SDK 2.x watchface: src/main.c (2014)
+#include <pebble.h>
+static Window *s_window;
+static TextLayer *s_time_layer;
+
+static void tick_handler(struct tm *tick_time, TimeUnits units_changed) {
+  static char buffer[] = "00:00";
+  strftime(buffer, sizeof(buffer), clock_is_24h_style() ? "%H:%M" : "%I:%M", tick_time);
+  text_layer_set_text(s_time_layer, buffer);
+}
+
+static void window_load(Window *window) {
+  Layer *root = window_get_root_layer(window);
+  s_time_layer = text_layer_create(GRect(0, 55, 144, 50));
+  text_layer_set_font(s_time_layer, fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD));
+  layer_add_child(root, text_layer_get_layer(s_time_layer));
+}
+
+int main(void) {
+  s_window = window_create();
+  window_set_window_handlers(s_window, (WindowHandlers){ .load = window_load });
+  tick_timer_service_subscribe(MINUTE_UNIT, tick_handler);
+  window_stack_push(s_window, true);
+  app_event_loop();
+}`,
+  },
   {
     id: "geocities-guestbook",
     name: "GeoCities Guestbook CGI",
@@ -149,97 +243,6 @@ Group "School" {
 ; Auto-away idle time: 10 min`,
   },
   {
-    id: "clippy-assistant",
-    name: "Clippy-style Assistant",
-    born: 1997,
-    died: 2007,
-    eraTag: "Office 97",
-    era: "90s-web",
-    causeOfDeath: "Clippy was disabled by default in Office XP after a decade of unsolicited advice about letters.",
-    snippet: `' VBA / Office 97 Assistant heuristics — ThisDocument.bas
-Private Sub Document_Open()
-    With Assistant
-        .Visible = True
-        .Animation = msoAnimationWritingNotingSomething
-    End With
-End Sub
-
-Private Sub Document_Change()
-    Dim oAsst As Assistant
-    Set oAsst = Application.Assistant
-    If InStr(1, ActiveDocument.Range.Text, "Dear") > 0 Then
-        With oAsst.NewBalloon
-            .Mode = msoModeAutoDown
-            .Text = "It looks like you're writing a letter. Would you like help?"
-            .Button = msoButtonSetYesNo
-            If .Show() = msoButtonYes Then
-                ' launch letter wizard
-                Dialogs(wdDialogLetterWizard).Show
-            End If
-        End With
-    End If
-    oAsst.Animation = msoAnimationIdle
-End Sub`,
-  },
-  {
-    id: "myspace-profile",
-    name: "MySpace Profile HTML",
-    born: 2003,
-    died: 2011,
-    eraTag: "Mid-2000s",
-    era: "early-2000s",
-    causeOfDeath: "Facebook ate its lunch. The Great MySpace Data Loss of 2019 erased 50 million songs from history.",
-    snippet: `<!-- myspace profile HTML — circa 2006 -->
-<style>
-  body { background: #000 url('http://i34.tinypic.com/stars_bg.gif') repeat; color: #ff00ff; }
-  .about { font-family: "Comic Sans MS", cursive; font-size: 10pt; color: #00ffff; }
-  table table table { background-color: #1a0033; }
-</style>
-<div id="profile-top">
-  <img src="default_pic.jpg" alt="Profile pic" width="120" height="120" />
-  <h1>xX_G|-|057_Xx</h1>
-  <div class="tagline">♫ currently listening to: Linkin Park - In The End ♫</div>
-  <div class="about">
-    <b>About me:</b> 16 / F / California<br>
-    im obsessed with anime &amp; harry potter &amp; my chemical romance<br>
-    <blink>Add me if u wanna kno me better!!!</blink>
-  </div>
-</div>
-<table><tr><td><b>Top 8 Friends:</b></td></tr></table>`,
-  },
-  {
-    id: "google-reader-rss",
-    name: "Google Reader RSS",
-    born: 2005,
-    died: 2013,
-    eraTag: "Web 2.0",
-    era: "early-2000s",
-    causeOfDeath: "Google killed it in 2013 to focus on Google+. A million RSS nerds never forgave them.",
-    snippet: `<?xml version="1.0" encoding="UTF-8"?>
-<opml version="1.1">
-  <head>
-    <title>Google Reader Subscriptions — exported 2013-07-01</title>
-    <dateCreated>Tue, 01 Jul 2013 00:00:00 +0000</dateCreated>
-    <dateModified>Tue, 01 Jul 2013 00:00:00 +0000</dateModified>
-    <ownerName>ghost</ownerName>
-  </head>
-  <body>
-    <outline text="Tech" title="Tech">
-      <outline type="rss" text="Hacker News" title="Hacker News"
-        xmlUrl="https://news.ycombinator.com/rss" htmlUrl="https://news.ycombinator.com/"/>
-      <outline type="rss" text="Joel on Software" title="Joel on Software"
-        xmlUrl="https://www.joelonsoftware.com/feed/" htmlUrl="https://www.joelonsoftware.com/"/>
-      <outline type="rss" text="Paul Graham: Essays" title="Paul Graham: Essays"
-        xmlUrl="http://www.paulgraham.com/rss.html" htmlUrl="http://www.paulgraham.com/"/>
-    </outline>
-    <outline text="News" title="News">
-      <outline type="rss" text="BBC News" title="BBC News"
-        xmlUrl="https://feeds.bbci.co.uk/news/rss.xml" htmlUrl="https://www.bbc.co.uk/news/"/>
-    </outline>
-  </body>
-</opml>`,
-  },
-  {
     id: "wap-snake",
     name: "WAP/Nokia Snake",
     born: 1999,
@@ -274,101 +277,102 @@ End Sub`,
   },
 ] as const satisfies readonly GalleryEntry[];
 
+export type GalleryId = (typeof GALLERY)[number]["id"];
+
 // ── Era detection ─────────────────────────────────────────────────────────────
 
 /**
- * Keyword-based era detection. Case-insensitive. Never throws.
- * Returns "generic" when no keywords match, including on empty string.
- *
- * Block order: early-2000s is checked before 90s-web so that snippets
- * containing both myspace/icq AND netscape/blink keywords resolve correctly.
- *
- * Uses word-boundary and tag-aware matching to avoid false positives:
- * - "icq"   → /\bicq\b/   (not inside other words)
- * - "aim"   → /\baim\b/   (not inside "claim", "aimed", "disclaim")
- * - "uin"   → /\buin\b/   (not inside "ruin", "continuin")
- * - "skin"  → context-only: ".skn", "skin:", "winamp skin" (not bare "skincare")
- * - "mso"   → /\bmso[A-Z]/ (Office 97 VBA constants like msoAnimation — not "Thomson")
- * - bare "blink" removed; "<blink" (HTML tag prefix) is sufficient
- * - "flash" → /\bflash\b/  (not "flashcard", "flashlight")
- * - "swf"   → /\bswf\b/    (not inside other tokens)
- * - "wap"   → /\bwap\b/    (not inside "swap")
- * - "wml"   → /\bwml\b/    (not inside other words)
- * - "snake" → /\bsnake\b/  (not "snake_case" — _ is \w so no boundary)
- * - "nokia" → /\bnokia\b/  (not inside other words)
- * - "card"  → "<card" only when wml/wap context is present (not React <Card>)
- * - "deck"  → only when wml/wap context is present (not "flight deck")
+ * One rule per era, checked in array order (first match wins in `detectEra`).
+ * `ctxKeywords` only count when one of their `requires` keywords also matches.
+ */
+export interface EraRule {
+  era: Exclude<Era, "generic">;
+  keywords: readonly string[];
+  ctxKeywords?: readonly { keyword: string; requires: readonly string[] }[];
+}
+
+/** web-2.0 and wearable come first: their keywords are the most specific. */
+export const ERA_RULES: readonly EraRule[] = [
+  {
+    era: "web-2.0",
+    keywords: ["parse.cloud", "parse.com", "parse.object", "parse.query", "parse.initialize", "yahoo pipes", "pipes.yahoo.com", "pipe.run"],
+  },
+  {
+    era: "wearable",
+    keywords: ["pebble.h", "pebble sdk", "tick_timer_service_subscribe", "app_event_loop", "window_stack_push"],
+  },
+  {
+    era: "early-2000s",
+    keywords: ["icq", "aim", "buddy list", "winamp", "winamp skin", "myspace", "xanga", "livejournal", ".m3u", ".skn", "skin:", "uin", "opml"],
+  },
+  {
+    era: "90s-web",
+    keywords: ["geocities", "guestbook", "marquee", "netscape", "<blink", "webring", "counter.cgi", "cgi-bin"],
+  },
+  {
+    era: "flash",
+    keywords: ["swf", "macromedia", "actionscript", "flash", ".fla", "movieclip", "fscommand"],
+  },
+  {
+    era: "wap",
+    keywords: ["wml", "wap", "nokia", "snake", "j2me", "midlet", ".wml"],
+    ctxKeywords: [
+      { keyword: "deck", requires: ["wml", "wap"] },
+      { keyword: "<card", requires: ["wml", "wap"] },
+    ],
+  },
+];
+
+const WORD = "A-Za-z0-9_";
+
+/**
+ * Whole-word, case-insensitive match. The boundary rule applies only on edges of
+ * `keyword` that are word characters (so ".wml" and "<blink" are checked on one side).
+ * Every regex metacharacter in `keyword` is escaped, so this never throws.
+ */
+export function matchesKeyword(text: string, keyword: string): boolean {
+  const esc = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const left = /^[A-Za-z0-9_]/.test(keyword) ? `(?<![${WORD}])` : "";
+  const right = /[A-Za-z0-9_]$/.test(keyword) ? `(?![${WORD}])` : "";
+  return new RegExp(left + esc + right, "i").test(text);
+}
+
+function ruleMatches(text: string, rule: EraRule): boolean {
+  if (rule.keywords.some((k) => matchesKeyword(text, k))) return true;
+  return (rule.ctxKeywords ?? []).some(
+    (c) => matchesKeyword(text, c.keyword) && c.requires.some((r) => matchesKeyword(text, r)),
+  );
+}
+
+/** Every era whose rules match `text`, in rule order. */
+export function matchingEras(text: string): Era[] {
+  return ERA_RULES.filter((rule) => ruleMatches(text, rule)).map((rule) => rule.era);
+}
+
+/**
+ * Keyword-based era detection. Case-insensitive, whole-word, never throws.
+ * Returns the first era in `ERA_RULES` order that matches, else "generic".
  */
 export function detectEra(text: string): Era {
-  // Work on the original for tag-prefix checks (<blink, <card), lowercase for the rest
-  const t = text.toLowerCase();
-  const hasWmlOrWap = /\bwml\b/i.test(text) || /\bwap\b/i.test(text);
+  return matchingEras(text)[0] ?? "generic";
+}
 
-  // Early 2000s — checked first so icq/myspace snippets win over any shared keywords
-  if (
-    /\bicq\b/i.test(text) ||
-    /\baim\b/i.test(text) ||
-    t.includes("buddy list") ||
-    t.includes("winamp") ||
-    t.includes("myspace") ||
-    t.includes("xanga") ||
-    t.includes("livejournal") ||
-    t.includes(".m3u") ||
-    t.includes(".skn") ||
-    t.includes("skin:") ||
-    t.includes("winamp skin") ||
-    /\buin\b/i.test(text) ||
-    t.includes("opml")
-  ) {
-    return "early-2000s";
-  }
+/** The gallery entry whose snippet prefix (first 40 chars, trimmed) appears in `text`. */
+export function galleryMatch(text: string): GalleryEntry | null {
+  return (
+    GALLERY.find((e) => {
+      const prefix = e.snippet.slice(0, 40).trim();
+      return prefix.length > 0 && text.includes(prefix);
+    }) ?? null
+  );
+}
 
-  // 90s Web: geocities, guestbook, marquee, netscape, <blink (tag prefix only),
-  //   webring, counter.cgi, cgi-bin, mso[A-Z] (Office 97 VBA prefix e.g. msoAnimation)
-  if (
-    t.includes("geocities") ||
-    t.includes("guestbook") ||
-    t.includes("marquee") ||
-    t.includes("netscape") ||
-    t.includes("<blink") ||
-    t.includes("webring") ||
-    t.includes("counter.cgi") ||
-    t.includes("cgi-bin") ||
-    /\bmso[A-Z]/.test(text)
-  ) {
-    return "90s-web";
-  }
-
-  // Flash era: swf (whole word), macromedia, actionscript, flash (whole word),
-  //   .fla, movieclip, fscommand
-  if (
-    /\bswf\b/i.test(text) ||
-    t.includes("macromedia") ||
-    t.includes("actionscript") ||
-    /\bflash\b/i.test(text) ||
-    t.includes(".fla") ||
-    t.includes("movieclip") ||
-    t.includes("fscommand")
-  ) {
-    return "flash";
-  }
-
-  // WAP/Mobile: wml (whole word), wap (whole word), nokia (whole word),
-  //   snake (whole word), j2me, midlet, .wml,
-  //   deck (only with wml/wap context), <card (WML element, only with wml/wap context)
-  if (
-    /\bwml\b/i.test(text) ||
-    /\bwap\b/i.test(text) ||
-    /\bnokia\b/i.test(text) ||
-    /\bsnake\b/i.test(text) ||
-    t.includes("j2me") ||
-    t.includes("midlet") ||
-    t.includes(".wml") ||
-    (hasWmlOrWap && t.includes("deck")) ||
-    (hasWmlOrWap && t.includes("<card"))
-  ) {
-    return "wap";
-  }
-
-  return "generic";
+/**
+ * Era for the tombstone: a gallery match always wins; otherwise idea mode is
+ * "generic" (detectEra is not consulted) and legacy mode uses `detectEra`.
+ */
+export function resolveEra(snapshot: string, mode: "idea" | "legacy"): { era: Era; match: GalleryEntry | null } {
+  const match = galleryMatch(snapshot);
+  if (match) return { era: match.era, match };
+  return { era: mode === "idea" ? "generic" : detectEra(snapshot), match: null };
 }

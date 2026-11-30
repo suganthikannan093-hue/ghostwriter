@@ -6,9 +6,9 @@ import { MAX_INPUT, MIN_INPUT } from "@/lib/schema";
 import { allFiles, designMd, requirementsMd, tasksMd } from "@/lib/markdown";
 import { bundleMd } from "@/lib/bundle";
 import GalleryGrid from "./GalleryGrid";
-import { detectEra, GALLERY, type Era, type GalleryEntry } from "@/lib/eras";
+import { eraClass, resolveEra, type Era, type GalleryEntry } from "@/lib/eras";
 
-// Remaining quick-load samples — GeoCities and Winamp are covered by the gallery,
+// Remaining quick-load sample: the gallery covers the dead platforms,
 // so only the abandoned-idea sample stays here.
 const SAMPLES: Record<string, { mode: "idea" | "legacy"; text: string }> = {
   "📓 Try an abandoned idea": {
@@ -71,7 +71,7 @@ function AfterContent({ res }: { res: ResurrectResponse }) {
 function BeforeAfterPanel({ text, era, res }: { text: string; era: Era; res: ResurrectResponse }) {
   return (
     <div className="ba-panel">
-      <div className={`ba-before era-${era}`}>
+      <div className={`ba-before ${eraClass(era)}`}>
         <div className="before-label" aria-hidden="true">💀 Dead Remains</div>
         <pre>{text}</pre>
       </div>
@@ -149,13 +149,8 @@ export default function GhostWriter() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
 
-      // Task 3: use the gallery match's authoritative era field first, fall back to detectEra
-      const matched =
-        GALLERY.find((e) => {
-          const prefix = e.snippet.slice(0, 40).trim();
-          return prefix.length > 0 && snapshot.includes(prefix);
-        }) ?? null;
-      const detectedEra: Era = matched ? matched.era : detectEra(snapshot);
+      // A gallery match wins; otherwise idea mode is generic and legacy mode uses detectEra
+      const { era: detectedEra, match: matched } = resolveEra(snapshot, mode);
 
       setRes(j);
       setEra(detectedEra);
@@ -240,7 +235,8 @@ export default function GhostWriter() {
         <div className="logo" aria-hidden="true">👻</div>
         <div>
           <h1>Ghost<span>Writer</span></h1>
-          <p className="sub">Bring dead tech back to life as a Kiro spec + runnable starter.</p>
+          <p className="sub">The afterlife of sunset platforms.</p>
+          <p className="sub2">Paste what&apos;s left of a sunset platform. Get a Kiro spec and a runnable starter.</p>
         </div>
         {serverDemo !== null && (
           <span className={`badge ${demoActive ? "demo" : "live"}`}>
@@ -332,7 +328,7 @@ export default function GhostWriter() {
           ) : (
             <>
               {/* Task 5: tombstone header with era class + RIP years */}
-              <div className={`tomb era-${era}`}>
+              <div className={`tomb ${eraClass(era)}`}>
                 <h2>{res.spec.projectName}</h2>
                 <div>{res.spec.tagline}</div>
                 {/* Task 6: RIP years — only the ✝ symbol is decorative; year range is readable by AT */}

@@ -1,5 +1,12 @@
 import type { Spec } from "./schema";
 
+/** Requirement ids ("1.1", "1.2", "2.1", ...) that match the numbering in `requirementsMd`. */
+export function requirementIds(spec: Spec): ReadonlySet<string> {
+  const ids = new Set<string>();
+  spec.stories.forEach((st, i) => st.criteria.forEach((_, j) => ids.add(`${i + 1}.${j + 1}`)));
+  return ids;
+}
+
 /** Render a spec into Kiro's three spec documents + steering + hook, keyed by path inside the zip. */
 export function requirementsMd(s: Spec): string {
   const stories = s.stories.map((st, i) => [
