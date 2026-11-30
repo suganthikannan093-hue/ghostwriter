@@ -14,13 +14,15 @@ This file catalogues every hook defined in this repository and states honestly w
 | File | Trigger | Matcher / Event | Action type | Where it runs |
 |---|---|---|---|---|
 | `lint-on-save.json` | `PostFileSave` | `\.(ts\|tsx)$` | command: `npx eslint --fix` | Kiro IDE — fires on every TypeScript file save |
-| `test-on-save.json` | `PostFileSave` | `^(lib\|tests)/.*\.ts$` | command: `npx vitest run --reporter=dot` | Kiro IDE — fires when any lib or test file is saved |
-| `schema-guard.json` | `PostFileSave` | `^lib/(schema\|demo)\.ts$` | agent prompt: verify schema/demoSpec parity | Kiro IDE — fires when schema.ts or demo.ts is saved |
+| `test-on-save.json` | `PostFileSave` | `^(lib\|tests\|scripts)/.*\.ts$` | command: `npx vitest run --reporter=dot` | Kiro IDE — fires when any lib, test or script file is saved |
+| `schema-guard.json` | `PostFileSave` | `^lib/(schema\|demo\|demo-entries\|demo-entries-py\|demo-entries-aws\|aws\|contract\|proof\|reborn/.*)\.ts$` | agent prompt: verify schema/demoSpec parity | Kiro IDE — fires when schema, demo, blueprint, aws, contract, proof or reborn files are saved |
 | `update-readme.json` | `PostFileSave` | `^(lib/schema\.ts\|app/api/.*)$` | agent prompt: update README and tasks.md | Kiro IDE — fires when schema or API routes change |
-| `spec-sync.json` | `PostFileSave` | `^lib/.*\.ts$` | agent prompt: sync all specs' tasks.md | Kiro IDE — fires on any lib/ save; covers all four specs |
-| `era-guard.json` | `PostFileSave` | `^lib/(eras\|demo)\.ts$` | command: `npx vitest run tests/eras.test.ts tests/core.test.ts` | Kiro IDE — fires when eras.ts or demo.ts is saved |
-| `gallery-demo-parity.json` | `PostFileSave` | `^lib/eras\.ts$` | agent prompt: check gallery/demoSpec parity, add missing tests | Kiro IDE — fires when eras.ts is saved |
+| `spec-sync.json` | `PostFileSave` | `^(lib/.*\|scripts/lint-cfn)\.ts$` | agent prompt: sync all specs' tasks.md | Kiro IDE — fires on any lib/ save or scripts/lint-cfn.ts save |
+| `era-guard.json` | `PostFileSave` | `^lib/(eras\|demo\|demo-entries\|demo-entries-py\|demo-entries-aws)\.ts$` | command: `npx vitest run tests/eras.test.ts tests/core.test.ts` | Kiro IDE — fires when eras, demo or demo-entries files are saved |
+| `gallery-demo-parity.json` | `PostFileSave` | `^lib/(eras\|demo-entries\|demo-entries-py\|demo-entries-aws)\.ts$` | agent prompt: check gallery/demoSpec parity, add missing tests | Kiro IDE — fires when eras or demo-entries files are saved |
 | `a11y-contrast-check.json` | `PostFileSave` | `^app/globals\.css$` | agent prompt: verify WCAG AA contrast and prefers-reduced-motion | Kiro IDE — fires when globals.css is saved |
+| `proof-parity.json` | `PostFileSave` | `^lib/(reborn/.*\|demo-entries)\.ts$` | agent prompt: run `npx vitest run tests/reborn.property.test.ts tests/proof.property.test.ts` and confirm each reference core matches the shipped `src/core.ts` byte for byte | Kiro IDE — fires when lib/reborn/** or lib/demo-entries.ts is saved |
+| `cfn-lint-on-aws-save.json` | `PostFileSave` | `^lib/aws\.ts$` | command: `npm run -s lint:cfn` | Kiro IDE — fires when lib/aws.ts is saved |
 
 ---
 

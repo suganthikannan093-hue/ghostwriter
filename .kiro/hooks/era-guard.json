@@ -3,9 +3,9 @@
   "hooks": [
     {
       "name": "Era/demo guard",
-      "description": "Run era and core tests whenever lib/eras.ts or lib/demo.ts is saved.",
+      "description": "Run era and core tests whenever lib/eras.ts, lib/demo.ts or a lib/demo-entries*.ts file is saved.",
       "trigger": "PostFileSave",
-      "matcher": "^lib/(eras|demo)\\.ts$",
+      "matcher": "^lib/(eras|demo|demo-entries|demo-entries-py|demo-entries-aws)\\.ts$",
       "action": {
         "type": "command",
         "command": "npx vitest run tests/eras.test.ts tests/core.test.ts --reporter=dot"

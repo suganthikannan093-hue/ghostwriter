@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Reborn/proof parity",
+      "description": "When a reference core or the demo blueprints change, run the reborn and proof property tests and confirm each core still matches the shipped src/core.ts.",
+      "trigger": "PostFileSave",
+      "matcher": "^lib/(reborn/.*|demo-entries)\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A reference core under lib/reborn/ or lib/demo-entries.ts changed. Run `npx vitest run tests/reborn.property.test.ts tests/proof.property.test.ts` and confirm each reference core in lib/reborn/ still matches the shipped src/core.ts of its demo blueprint byte for byte (everything above the `// --- proof properties (not shipped) ---` marker). Report any drift and fix it in the smallest way; do not edit tests/mutants."
+      }
+    }
+  ]
+}

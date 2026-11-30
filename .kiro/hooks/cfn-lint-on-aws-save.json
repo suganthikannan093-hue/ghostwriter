@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "cfn-lint on aws.ts save",
+      "description": "Validate the generated SAM templates whenever lib/aws.ts is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "^lib/aws\\.ts$",
+      "action": { "type": "command", "command": "npm run -s lint:cfn" },
+      "timeout": 180
+    }
+  ]
+}

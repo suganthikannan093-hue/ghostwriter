@@ -1,0 +1,44 @@
+# Kiro CLI session log: Vibe data fix (ICQ 2024) and IDE hooks for the new files (proof-parity, cfn-lint-on-aws-save)
+# kiro-cli 2.37.1, logged in with Google; 30 Nov 2026 08:40 IST
+# Mode: V3 (kiro_default), labelled vibe session
+# Command: kiro-cli chat --v3 --no-interactive --trust-all-tools --trust-workspace "<prompt>"
+# Transcript = Kiro's streamed output; tool-status noise and [INFO] lines removed; scrubbed for emails, home paths and tokens.
+
+===== PROMPT =====
+GhostWriter repo. Short VIBE + HOOKS session (no new features). Be concise.
+1. Data fix (vibe): the ICQ/AIM Buddy List gallery card says died 2017 but its causeOfDeath says ICQ shut down in 2024 (ICQ was shut down on 26 June 2024). Make born/died and the copy consistent (died 2024), and update any test or demo blueprint text that depends on it. Check the other 7 cards for the same kind of year/copy mismatch and fix only clear contradictions.
+2. Hooks: update the Kiro IDE hooks in .kiro/hooks/*.json so their file patterns cover the new files from this round (lib/demo-entries*.ts, lib/reborn/**, lib/aws.ts, lib/proof.ts, lib/contract.ts, scripts/lint-cfn.ts). Then create ONE new IDE hook with your createHook tool (or by writing .kiro/hooks/proof-parity.json in the same format as the others): on save of lib/reborn/** or lib/demo-entries.ts, ask the agent to run `npx vitest run tests/reborn.property.test.ts tests/proof.property.test.ts` and confirm each reference core still matches the shipped src/core.ts byte for byte. And one more: on save of lib/aws.ts, run `npm run -s lint:cfn`.
+3. Update docs/kiro-hooks.md with the hook list.
+Then run npm test, npm run typecheck, npm run lint, npm run lint:cfn, npm run build until all pass. No git commit or push. Never read or print .env* files. End with a short summary.
+
+===== OUTPUT (s17.try1.raw.log) =====
+[ERROR] (node:625252) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[tool] Grep Search
+[tool] List Directory
+[tool] Read File
+[tool] Run Command
+[tool] Run Command
+[tool] Run Command
+[tool] Run Command
+[tool] Run Command
+The ICQ card now says it died in 2024, two new hooks are in place, and `docs/kiro-hooks.md` lists them. `npm test` (215 tests), `npm run typecheck`, `npm run lint`, `npm run lint:cfn` (8 of 8 templates) and `npm run build` all pass. I made no commits and read no `.env*` files.
+
+**Data fix**
+- In `lib/eras.ts` the ICQ card goes from `died: 2017` to `2024`. Its causeOfDeath now says "shut down on 26 June 2024".
+- The ICQ intro in `lib/demo-entries.ts` said "decline through 2017". It now says "shut down in 2024".
+- `.kiro/specs/dead-tech-gallery/design.md` and `.kiro/specs/fresh-graveyard/requirements.md` and `design.md` listed ICQ as 1996/2017. I changed them to 1996/2024.
+- No test depended on the ICQ year.
+- I found no contradictions on the other seven cards, so I left them alone. Parse (2017), Yahoo Pipes (2015), Pebble (2016), GeoCities (2009), Winamp (2013), Flash (2020) and WAP Snake (2007) all match their copy.
+
+**Hooks** (`.kiro/hooks/`)
+- `test-on-save` now also matches `scripts/`.
+- `era-guard` and `gallery-demo-parity` now also match `lib/demo-entries*.ts`.
+- `spec-sync` now also matches `scripts/lint-cfn.ts`.
+- `schema-guard` already covered `demo-entries*`, `aws`, `contract`, `proof` and `reborn/**`, so I left it unchanged.
+- New `proof-parity.json`: on save of `lib/reborn/**` or `lib/demo-entries.ts`, it asks the agent to run `npx vitest run tests/reborn.property.test.ts tests/proof.property.test.ts`. It also asks the agent to confirm each reference core still matches the shipped `src/core.ts` byte for byte.
+- New `cfn-lint-on-aws-save.json`: on save of `lib/aws.ts`, it runs `npm run -s lint:cfn`.
+
+I wrote both new hooks as JSON files in the same format as the others, not with `createHook`.
+
+`docs/submission/video-script.md` shows as modified in git, but I didn't touch it. It was already changed before this session.

@@ -1000,7 +1000,7 @@ const icq: EntryBlueprint = {
   properties: ICQ_PROPS,
   shortName: "ICQ Buddy List",
   intro:
-    "This spec resurrects an ICQ/AIM buddy list export: UIN-numbered buddies sorted into named groups with presence status, as kept by clients until ICQ's decline through 2017. Group membership and presence become pure, typed operations.",
+    "This spec resurrects an ICQ/AIM buddy list export: UIN-numbered buddies sorted into named groups with presence status, as kept by clients until ICQ shut down in 2024. Group membership and presence become pure, typed operations.",
   stories: [
     {
       title: "Organise buddies into groups",

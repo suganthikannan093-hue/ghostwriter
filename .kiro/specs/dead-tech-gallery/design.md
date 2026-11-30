@@ -72,7 +72,7 @@ export function demoSpec(input: ResurrectInput): Spec;
 | `geocities-guestbook` | GeoCities Guestbook CGI | 1994 | 2009 | 90s Web |
 | `winamp-playlist` | Winamp Skins & Playlists | 1997 | 2013 | Late 90s |
 | `flash-game` | Macromedia Flash Game | 1998 | 2020 | Flash Era |
-| `icq-buddy-list` | ICQ/AIM Buddy List | 1996 | 2017 | Early 2000s |
+| `icq-buddy-list` | ICQ/AIM Buddy List | 1996 | 2024 | Early 2000s |
 | `clippy-assistant` | Clippy-style Assistant | 1997 | 2007 | Office 97 |
 | `myspace-profile` | MySpace Profile HTML | 2003 | 2011 | Mid-2000s |
 | `google-reader-rss` | Google Reader RSS | 2005 | 2013 | Web 2.0 |

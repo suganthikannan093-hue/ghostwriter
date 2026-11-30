@@ -5,7 +5,7 @@
       "name": "Run tests on lib save",
       "description": "Run the Vitest suite whenever a lib or test file is saved.",
       "trigger": "PostFileSave",
-      "matcher": "^(lib|tests)/.*\\.ts$",
+      "matcher": "^(lib|tests|scripts)/.*\\.ts$",
       "action": { "type": "command", "command": "npx vitest run --reporter=dot" },
       "timeout": 120
     }

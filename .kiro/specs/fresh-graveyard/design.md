@@ -119,7 +119,7 @@ UI changes (`GhostWriter.tsx`): the `go()` function calls `resolveEra(snapshot, 
 | `geocities-guestbook` | existing | existing | 1994 | 2009 | `90s-web` |
 | `winamp-playlist` | existing | existing | 1997 | 2013 | `early-2000s` |
 | `flash-game` | existing | existing | 1998 | 2020 | `flash` |
-| `icq-buddy-list` | existing | existing | 1996 | 2017 | `early-2000s` |
+| `icq-buddy-list` | existing | existing | 1996 | 2024 | `early-2000s` |
 | `wap-snake` | existing | existing | 1999 | 2007 | `wap` |
 
 The five rows marked "existing" keep their current `name`, `eraTag`, `causeOfDeath` and `snippet` byte for byte; only their position in `GALLERY` changes.

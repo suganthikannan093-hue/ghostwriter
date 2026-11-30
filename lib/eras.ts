@@ -215,10 +215,10 @@ setInterval(spawnEnemy, 1500);`,
     id: "icq-buddy-list",
     name: "ICQ/AIM Buddy List",
     born: 1996,
-    died: 2017,
+    died: 2024,
     eraTag: "Early 2000s",
     era: "early-2000s",
-    causeOfDeath: "UH OH! ICQ was acquired, neglected, and finally shut down in 2024. The door sound plays no more.",
+    causeOfDeath: "UH OH! ICQ was acquired, neglected, and finally shut down on 26 June 2024. The door sound plays no more.",
     snippet: `# ICQ/AIM buddy list export — .blt format
 Config {
   ClientVersion: "ICQ 2003b Build #3916"
