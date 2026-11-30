@@ -1,0 +1,340 @@
+# Design Document: AWS Afterlife
+
+## Overview
+
+A new stack option `aws-sam` plus a pure module `lib/aws.ts` that maps dead components to AWS services, renders a SAM `template.yaml`, and renders the "AWS afterlife" table. Scope is **templates and docs only**: no AWS account, no deployment, no runtime AWS calls from GhostWriter. The template is validated locally by Vitest (YAML parse with CloudFormation tags) and, if installed, by `cfn-lint`.
+
+Decisions:
+
+| Decision | Choice | Why |
+|---|---|---|
+| Who writes `template.yaml` | `lib/aws.ts` (deterministic), never the model | A template must be valid every time; models drift on property names. In LLM mode the model writes only `src/core.ts`. |
+| Schedule event type | `ScheduleV2` (EventBridge Scheduler), `FlexibleTimeWindow.Mode: "OFF"` | Per `aws-target.md`; the SAM docs recommend it over the legacy `Schedule` event. `"OFF"` must be quoted or YAML turns it into boolean `false`. |
+| Table type | `AWS::Serverless::SimpleTable`, no `ProvisionedThroughput` | Defaults to `PAY_PER_REQUEST`. Single `id` key keeps the starter small. |
+| Functions | `ApiFunction` for HTTP, `JobFunction` only when a schedule exists | One function per trigger shape; scheduled input is not an HTTP event. |
+| TypeScript build | `Metadata.BuildMethod: esbuild`, `CodeUri: src/`, `EntryPoints: [handler.ts]` | Mirrors the SAM docs example (directory plus entry file), so the handler path `handler.api` resolves without guessing. |
+| Derived `afterlife` field | In `SpecSchema` with `.default([])`, excluded from `specJsonSchema` | The mapping is computed, so asking the model for it wastes tokens and invites errors. A named `DERIVED_FIELDS` list keeps the schema-parity test honest. |
+| Rows not generated | Step Functions and S3 + CloudFront are documented, not generated | Keeps the template small and verifiable. The table says so in a `Generated` column. |
+| Security baseline | SSE and point-in-time recovery on the table, X-Ray `Tracing: Active`, SAM policy templates only | From the `aws-sam` power's CloudFormation guide. Customer-managed KMS keys, DLQs and alarms are out of scope for a starter and are listed in the README as next steps. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph lib [lib/ pure]
+    ER["eras.ts\nmatchesKeyword, galleryMatch"]
+    AWS["aws.ts\nCOMPONENTS table\nmapComponents, planFor\nrenderTemplate, awsAfterlifeMd\nawsStarterFiles"]
+    SC["schema.ts\nstack: + aws-sam\nSpec.afterlife (derived)"]
+    MD["markdown.ts\ndesignMd: ## AWS afterlife\nallFiles(spec, stack)"]
+    DM["demo.ts / llm.ts\nfill afterlife"]
+    CT["contract.ts\ntests/properties.test.ts"]
+  end
+  subgraph app [app/]
+    UI["GhostWriter.tsx\nstack option, AfterContent: AWS afterlife"]
+  end
+  subgraph tests [tests/]
+    Y["cfn-yaml.ts parseCfn"]
+    T["aws-template.test.ts\naws.property.test.ts\naws-cfnlint.test.ts (optional)"]
+  end
+  ER --> AWS
+  AWS --> SC
+  AWS --> MD
+  AWS --> DM
+  CT --> MD
+  MD --> ZIP[("zip: template.yaml, src/handler.ts,\nREADME, package.json, tests/")]
+  MD --> UI
+  ZIP -. parsed by .-> Y
+  Y --> T
+  ZIP -. "user runs: sam validate --lint,\nsam build, sam deploy --guided" .-> AWSCLOUD[("AWS (user's account)")]
+```
+
+## Components and Interfaces
+
+```typescript
+// lib/aws.ts  (pure)
+export type AwsService = "Lambda" | "DynamoDB" | "EventBridge Scheduler" | "Step Functions" | "S3 + CloudFront";
+
+export interface AwsMapping {
+  componentId: string;       // "parse-hook"
+  deadComponent: string;     // "Parse Cloud Code beforeSave/afterSave hook"
+  awsService: AwsService;
+  resource: string;          // "AWS::Serverless::Function"
+  note: string;              // one sentence
+  generated: boolean;        // true only for Lambda, DynamoDB, EventBridge Scheduler rows
+  docUrl: string;            // docs.aws.amazon.com
+}
+
+export interface AwsPlan {
+  mappings: AwsMapping[];
+  needsSchedule: boolean;               // true iff the scheduler row is present
+  scheduleExpression: string;           // "cron(0 3 * * ? *)" for jobs, else "rate(1 day)"
+}
+
+export const COMPONENT_IDS: readonly string[];
+export function mapComponents(text: string): AwsMapping[];   // keyword detection, whole-word
+export function planFor(text: string): AwsPlan;              // gallery -> curated plan, else mapComponents
+export function planFromIds(ids: readonly string[]): AwsPlan; // used by tests and planFor
+
+export interface TemplateOptions { projectName: string; slug: string }
+export function renderTemplate(plan: AwsPlan, opts: TemplateOptions): string;
+export function awsAfterlifeMd(mappings: readonly AwsMapping[]): string; // "" when empty
+export function awsStarterFiles(spec: Spec, plan: AwsPlan): Record<string, string>;
+// template.yaml, src/handler.ts, package.json, tsconfig.json, README.md
+```
+
+```typescript
+// lib/schema.ts
+// InputSchema.stack: z.enum(["nextjs", "node-cli", "python-fastapi", "aws-sam"])
+const AwsMappingSchema = z.object({ componentId: z.string(), deadComponent: z.string(), awsService: z.enum([...]),
+  resource: z.string(), note: z.string(), generated: z.boolean(), docUrl: z.string() });
+// SpecSchema: afterlife: z.array(AwsMappingSchema).default([])
+export const DERIVED_FIELDS = ["afterlife"] as const;   // excluded from specJsonSchema
+
+// lib/prompt.ts
+// STACKS["aws-sam"] = "AWS SAM (Node.js 24 Lambda, TypeScript); write ONLY src/core.ts: pure logic, no AWS imports"
+
+// lib/markdown.ts
+// designMd: after "## Architecture" insert "## AWS afterlife" + awsAfterlifeMd(s.afterlife) when non-empty
+// allFiles(spec, stack): stack === "aws-sam" ? { ...model, ...awsStarterFiles(spec, planFor(spec.intro)), ...contractFiles } : unchanged
+```
+
+```typescript
+// tests/cfn-yaml.ts
+import { parse, type ScalarTag, type CollectionTag } from "yaml";
+export function parseCfn(text: string): unknown;
+// customTags: scalar and sequence variants where CloudFormation allows both
+//   !Ref x          -> { Ref: "x" }
+//   !GetAtt A.B     -> { "Fn::GetAtt": ["A", "B"] }   (sequence form passes through)
+//   !Sub "s"        -> { "Fn::Sub": "s" }              (sequence form: [string, map])
+//   !Join/!Select/!Split/!If/!Equals/!Not/!And/!Or/!FindInMap/!Cidr  (sequence)
+//   !ImportValue/!Base64/!GetAZs/!Condition (scalar or nested)
+```
+
+UI: `app/components/GhostWriter.tsx` adds `<option value="aws-sam">AWS serverless: Lambda + DynamoDB + HTTP API (SAM)</option>`; `AfterContent` adds a `☁️ AWS afterlife` section (`<ul>` of "dead component → AWS service") when `spec.afterlife.length > 0`; `allFiles(res.spec, stack)` receives the stack that was submitted.
+
+## Data Models
+
+### Component table (`COMPONENTS` in `lib/aws.ts`)
+
+Keywords use `matchesKeyword` (whole word, case-insensitive). Rows with no keywords come only from curated gallery plans.
+
+| componentId | Dead component | AWS service | Resource | Generated | Keywords |
+|---|---|---|---|---|---|
+| `parse-hook` | Parse Cloud Code beforeSave/afterSave hook | Lambda | `AWS::Serverless::Function` | yes | `parse.cloud`, `beforesave`, `aftersave` |
+| `parse-class` | Parse class | DynamoDB | `AWS::Serverless::SimpleTable` | yes | `parse.object`, `parse.query` |
+| `parse-job` | Parse background job | EventBridge Scheduler | `ScheduleV2` event (`AWS::Scheduler::Schedule`) | yes | `parse.cloud.job` |
+| `pipes-module` | Yahoo Pipes module | Step Functions | `AWS::Serverless::StateMachine` | no | `yahoo pipes`, `pipe.run`, `pipes.yahoo.com` |
+| `static-assets` | Java applet / static assets | S3 + CloudFront | `AWS::S3::Bucket` + `AWS::CloudFront::Distribution` | no | `java.applet`, `<applet`, `appletviewer`, `japplet` |
+| `cgi-script` | CGI script | Lambda | `AWS::Serverless::Function` | yes | `cgi-bin`, `counter.cgi` |
+| `flat-file` | Flat file | DynamoDB | `AWS::Serverless::SimpleTable` | yes | `flat file`, `flatfile`, `buddy list`, `guestbook.txt` |
+| `wave-state` | Google Wave gadget shared state | DynamoDB | `AWS::Serverless::SimpleTable` | yes | `wave.getstate`, `wave.getviewer` |
+| `wml-deck` | WML deck | Lambda (HTTP API) | `AWS::Serverless::Function` | yes | `wml`, `.wml` |
+| `pebble-companion` | PebbleKit JS / companion app | Lambda (HTTP API) | `AWS::Serverless::Function` | yes | `pebblekit`, `appmessage` |
+| `batch-job` | Cron or batch job | EventBridge Scheduler | `ScheduleV2` event | yes | `crontab`, `cron job`, `batch job` |
+| `pebble-settings` | Synced watchface settings | DynamoDB | `AWS::Serverless::SimpleTable` | yes | (curated only) |
+| `wap-session` | Per-session game state | DynamoDB | `AWS::Serverless::SimpleTable` | yes | (curated only) |
+
+For rows whose AWS service is Lambda behind an HTTP API, the table cell reads "Lambda" and the note says "behind an HTTP API". `AwsService` stays a closed set of five.
+
+Curated gallery plans (requirement 3.5):
+
+| Gallery id | Component ids |
+|---|---|
+| `parse-cloud-code` | `parse-hook`, `parse-class`, `parse-job` |
+| `yahoo-pipes` | `pipes-module` |
+| `pebble-watchface` | `pebble-companion`, `pebble-settings` |
+| `google-wave-gadget` | `wave-state`, `static-assets` |
+| `java-applet` | `static-assets` |
+| `wap-snake` | `wml-deck`, `wap-session` |
+| `icq-buddy-list` | `flat-file` |
+
+Generated `template.yaml` (Parse, with schedule). Property names are confirmed against the docs listed under "Sources" except where the assumptions table says otherwise.
+
+```yaml
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: "Parse.com Cloud Code Reborn: resurrected by GhostWriter"
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    MemorySize: 128
+    Timeout: 10
+    Tracing: Active
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref ItemsTable
+
+Resources:
+  ItemsTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: id
+        Type: String
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Target: es2022
+        Sourcemap: true
+        OutExtension:
+          - .js=.mjs
+        EntryPoints:
+          - handler.ts
+    Properties:
+      CodeUri: src/
+      Handler: handler.api
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ItemsTable
+      Events:
+        ListItems:
+          Type: HttpApi
+          Properties:
+            Path: /items
+            Method: GET
+        CreateItem:
+          Type: HttpApi
+          Properties:
+            Path: /items
+            Method: POST
+
+  JobFunction:                      # only when plan.needsSchedule
+    Type: AWS::Serverless::Function
+    Metadata: { ...same esbuild block... }
+    Properties:
+      CodeUri: src/
+      Handler: handler.job
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ItemsTable
+      Events:
+        Nightly:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 3 * * ? *)
+            FlexibleTimeWindow:
+              Mode: "OFF"
+
+Outputs:
+  ApiUrl:
+    Description: HTTP API base URL
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"
+  TableName:
+    Value: !Ref ItemsTable
+```
+
+`Description` is produced by `JSON.stringify(sanitisedName)` so quotes, backslashes and line breaks are escaped. `sanitisedName` replaces control characters, U+2028/U+2029 and lone surrogates with a space and is cut at 80 characters.
+
+Generated `src/handler.ts` (about 40 lines; abbreviated):
+
+```typescript
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
+import { validate } from "./core";   // GhostWriter reference: the model/demo writes validate(item) -> string | null
+
+const doc = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const json = (statusCode: number, body: unknown): APIGatewayProxyResultV2 =>
+  ({ statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+export async function api(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  const TableName = process.env.TABLE_NAME;
+  if (!TableName) return json(500, { error: "Server misconfigured" });
+  if (event.requestContext.http.method === "POST") { /* parse JSON (400), validate (400), PutCommand, 201 */ }
+  /* GET: ScanCommand with Limit 50, 200 */
+}
+export async function job(): Promise<void> { /* calls core.purge-style job; only emitted when plan.needsSchedule */ }
+```
+
+For the demo and for LLM mode, `src/core.ts` must export `validate(item: unknown): string | null` in addition to its domain functions. The prompt line for `aws-sam` says so. The handler imports only `validate` (and `runJob` when scheduled); the 7 demo cores export both.
+
+README outline: purpose, "Run the tests (no AWS account needed)", `npm install`, `npm test`, "Validate the template", `sam validate --lint`, optional `cfn-lint template.yaml`, "Build and deploy (needs an AWS account)", `sam build`, `sam deploy --guided`, "Clean up", `sam delete`, "AWS afterlife" table, "Next steps" (KMS keys, DLQ, alarms, authoriser), and a statement that GhostWriter deployed nothing.
+
+## Error Handling
+
+- `mapComponents` never throws; a text with no keyword returns `[]`, `needsSchedule` is false and no `ScheduleV2` is emitted. The template is still valid with only `ApiFunction` and `ItemsTable`.
+- `renderTemplate` escapes the project name as a JSON string and takes every other value from constants, so no user text reaches a YAML key or an intrinsic function.
+- In LLM mode, any model file at a generated path (`template.yaml`, `src/handler.ts`, `package.json`, `tsconfig.json`, `README.md`) is dropped; `.kiro/` paths are already dropped by `safePath`.
+- The handler returns generic 400 and 500 bodies and never echoes `process.env`.
+- If `spec.afterlife` is absent (older saved response), `SpecSchema.default([])` fills it and the section is omitted.
+- `cfn-lint` missing: the optional test is skipped with a reason. `sam` CLI missing: nothing in CI depends on it.
+- Table cells escape `|`, backslashes and line breaks; a long `note` is cut at 160 characters.
+
+## Assumptions and open verification
+
+| Assumption | Status | Verified by |
+|---|---|---|
+| `Runtime: nodejs24.x` is valid | Confirmed, Lambda runtimes page | none needed |
+| `FlexibleTimeWindow.Mode` is required inside the block and must be quoted | Confirmed in CloudFormation `AWS::Scheduler::Schedule FlexibleTimeWindow` page | none needed |
+| `Outputs.ApiUrl` pattern `https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/` | **Unconfirmed**: logical id `ServerlessHttpApi` is confirmed, the URL pattern is general API Gateway knowledge | Task 11 (`sam validate --lint`, then read the docs once more or deploy outside this session) |
+| `SSESpecification.SSEEnabled` and `PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled` | Top-level property names confirmed; nested key names come from the CloudFormation DynamoDB reference and the `aws-sam` power guide | Task 11 |
+| esbuild artefact resolves `Handler: handler.api` with `CodeUri: src/` and `OutExtension: .js=.mjs` | Inferred from the SAM docs TypeScript example; not stated for this exact layout | Task 11 (`sam build` if the CLI is available) |
+| `cfn-lint` understands the SAM transform | **Unconfirmed in the AWS docs fetched** | Task 11 (install in a virtualenv if network is allowed; otherwise skip and say so) |
+| `sam validate` may need a region | **Unconfirmed**; README words it as "may" | Task 11 |
+| SAM CLI bundles `cfn-lint` for `--lint` | **Unconfirmed**; the `sam validate` page says it runs through cfn-lint but not how it is installed | Task 11 |
+
+## Sources (AWS documentation, confirmed during this session)
+
+- Lambda runtimes: https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html
+- `AWS::Serverless::Function`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-resource-function.html
+- Globals section: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-specification-template-anatomy-globals.html
+- HttpApi event: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-httpapi.html
+- ScheduleV2 event: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-schedulev2.html
+- Legacy Schedule event: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-schedule.html
+- `FlexibleTimeWindow` (CloudFormation): https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-scheduler-schedule-flexibletimewindow.html
+- `AWS::Serverless::SimpleTable`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-resource-simpletable.html and https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-simpletable-primarykeyobject.html
+- Policy templates: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-templates.html and https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-policy-template-list.html (`DynamoDBCrudPolicy` and `DynamoDBReadPolicy` take `TableName`)
+- Generated resources for functions (implicit `ServerlessHttpApi`): https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-specification-generated-resources-function.html
+- TypeScript with esbuild: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-using-build-typescript.html
+- `sam validate`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-validate.html
+- `sam build`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-build.html
+- `sam deploy`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-deploy.html
+- cfn-lint in the CloudFormation guide: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-lint.html
+- `AWS::Serverless::StateMachine`: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-resource-statemachine.html
+- Step Functions states: https://docs.aws.amazon.com/step-functions/latest/dg/state-task.html, https://docs.aws.amazon.com/step-functions/latest/dg/state-map.html, https://docs.aws.amazon.com/step-functions/latest/dg/state-pass.html
+- EventBridge Scheduler: https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html
+- CloudFront with S3 and Origin Access Control: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html, https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cloudfront-originaccesscontrol.html, https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cloudfront-distribution.html
+- DynamoDB: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html
+
+## Research log (this spec-authoring session)
+
+Research was delegated to a sub-agent (`invoke_sub_agent`, agent `general-task-execution`, read-only). The authoring agent itself called no `aws-docs` tool. Exact calls made by the sub-agent (47):
+
+- `tool_load` ×2: `aws-docs::read_documentation`, `aws-docs::read_sections`, `aws-docs::search_documentation`, `fetch::fetch` in the first call; `aws-docs::search_table` in the second.
+- `kiro_powers` action `activate`, power `aws-sam`: succeeded, but its servers (`awslabs.aws-serverless-mcp-server`, `fetch`) listed no tools, so no power MCP tool could be called. The authoring agent then read the power's steering guide with `kiro_powers` action `readSteering`, file `cloudformation.md`, and took the baseline items (SSE, point-in-time recovery, X-Ray tracing, SAM policy templates, pay-per-request) from it.
+- `aws-docs::read_documentation` ×33 (one failed: `building-typescript.html` does not exist and returned the docs root).
+- `aws-docs::read_sections` ×4 (one failed: the page only exposes Syntax, Properties, Return Values and Examples sections).
+- `aws-docs::search_table` ×3 (one failed because the tool had not been loaded yet).
+- `aws-docs::search_documentation` ×4 (two searches for the `ServerlessHttpApi` URL pattern and one for the cfn-lint SAM transform found nothing conclusive).
+- `fetch::fetch` and `web_fetch`: never called.
+
+Discrepancies found: none against `aws-target.md` (`nodejs24.x`, `DynamoDBCrudPolicy`, `ScheduleV2`, pay-per-request default). Two additions: quote `"OFF"`, and note that the SAM page marks `FlexibleTimeWindow` optional while the CloudFormation schema requires `Mode` inside it. SAM's `Timeout` default is 3 seconds and `MemorySize` has no documented default, so the template sets both. The docs examples use older runtimes (`nodejs20.x`, `nodejs12.x`); they are examples only.
+
+## Correctness Properties
+
+Properties for GhostWriter's own tests, in `tests/aws.property.test.ts` unless noted. Each uses `fc.assert(fc.property(...))`, default runs, and a `// REQ-x.y` comment. Arbitraries in `tests/arbitraries.ts`: `componentIdsArb = fc.subarray([...COMPONENT_IDS])`, `projectNameArb = fc.string({ unit: "binary" })`, `slugArb`, `textArb = fc.string()`.
+
+- **A1. Every rendered template parses and has the required skeleton.** For any subset of component ids and any project name (including quotes, backslashes, line breaks, `*`, `: `, `#`, emoji), `parseCfn(renderTemplate(planFromIds(ids), opts))` does not throw, has `AWSTemplateFormatVersion === "2010-09-09"`, `Transform === "AWS::Serverless-2016-10-31"`, and non-empty `Resources` and `Outputs`. _Validates: Requirements 2.1, 2.9, 6.1, 6.2_
+- **A2. Schedule appears if and only if the plan needs one.** For any subset of ids, the parsed template contains an event of `Type: ScheduleV2` exactly when `plan.needsSchedule` is true; then its `FlexibleTimeWindow.Mode` is the string `"OFF"`, and the template text contains none of `ScheduleV2`, `AWS::Scheduler`, `JobFunction` otherwise. _Validates: Requirements 2.5, 2.6, 3.6, 6.4_
+- **A3. No account ids, regions or wildcards.** For any subset of ids and any project name, the template text, with the `Description` line removed (it carries user text), has no run of 12 digits, no AWS region literal matching `/\b(us|eu|ap|sa|ca|me|af|il|mx)(-gov)?-[a-z]+-\d\b/`, and no `Action: "*"`, `Resource: "*"` or `AKIA` token. (The Description line is excluded from the 12-digit check because the project name is user text.) _Validates: Requirements 2.7_
+- **A4. Least privilege and runtime.** For any subset of ids, every `AWS::Serverless::Function` has `Policies` whose entries are only `DynamoDBCrudPolicy` objects with `TableName: { Ref: "ItemsTable" }`, `ItemsTable` is an `AWS::Serverless::SimpleTable` without `ProvisionedThroughput`, and the effective runtime (function or `Globals.Function`) is `nodejs24.x`. _Validates: Requirements 2.2, 2.3, 2.4_
+- **A5. HTTP events are explicit.** For any subset of ids, every `HttpApi` event has `Path` starting with `/` and `Method` in `GET|POST|PUT|PATCH|DELETE`, and the template defines no `AWS::Serverless::Api` or `AWS::ApiGateway::*` resource. _Validates: Requirements 2.4, 2.10_
+- **A6. Mapping is total, deterministic and whole-word.** For any string, `mapComponents` does not throw, returns unique `componentId`s in table order, and equals a second call. For any keyword `k` of any component and any non-empty `[A-Za-z0-9_]` string `w` (when the keyword's edge is a word character), `mapComponents(w + k + w)` does not contain that component unless another keyword of it matches. _Validates: Requirements 3.4, 3.7_
+- **A7. Every mapping row is well-formed.** For any subset of ids, each `AwsMapping` has non-empty strings, `awsService` in the closed set, `docUrl` starting with `https://docs.aws.amazon.com/`, `generated` true exactly when the service is Lambda, DynamoDB or EventBridge Scheduler, and `awsAfterlifeMd` has one table row per mapping with no unescaped `|` from `note` or `deadComponent` (checked by splitting each row on unescaped `|` into exactly the 4 columns `Dead component`, `AWS service` (with the doc link inside the cell), `Resource`, `Generated`). _Validates: Requirements 3.8, 3.9, 4.3, 4.5_
+- **A8. Gallery plans are curated.** For every `GalleryEntry`, `planFor(entry.snippet).mappings` has the component ids from the curated table in order, and `needsSchedule` is true only for `parse-cloud-code`. Arbitrary: `fc.constantFrom(...GALLERY)`. _Validates: Requirements 3.5, 3.6, 6.3_
+- **A9. Starter files are safe and complete.** For every `GalleryEntry` and for specs from `specArb` with stack `aws-sam`, `allFiles` includes `template.yaml`, `src/handler.ts`, `package.json`, `tsconfig.json`, `README.md`; every path satisfies `safePath(p) === p`; `package.json` parses as JSON and lists the dependencies from requirement 1.6; `src/handler.ts` contains `process.env.TABLE_NAME` and no other `process.env` access; a model file at a generated path never survives. _Validates: Requirements 1.4, 1.6, 5.1, 5.2, 6.7_
+- **A10. README commands are present and ordered.** For every gallery spec on `aws-sam`, the README contains `npm install`, `npm test`, `sam validate --lint`, `sam build`, `sam deploy --guided`, `sam delete` in that order, and the text "needs an AWS account" appears after `sam deploy --guided`'s section heading. _Validates: Requirements 5.5, 5.6, 5.7_
+- **A11. Other stacks are unchanged.** For any spec and each of `nextjs`, `node-cli`, `python-fastapi`, `allFiles(spec, stack)` has no `template.yaml`, and its non-design files equal the output of the previous revision of `allFiles` (compared with a recorded snapshot of the key set). _Validates: Requirements 1.7_
+- **A12. Derived fields stay out of the model schema.** The keys of `SpecSchema.shape` minus `DERIVED_FIELDS` equal `specJsonSchema.required`; `DERIVED_FIELDS` equals `["afterlife"]`; `SpecSchema.parse` of a spec without `afterlife` yields `[]`. (Example-based; shapes are finite.) _Validates: Requirements 4.1, 4.2_
+- **A13. Tag parser accepts every supported tag.** For each tag in the supported list and any simple scalar or non-empty sequence of scalars, `parseCfn` of a document using that tag does not throw and returns an object with the matching long-form key (`Ref` or `Fn::...`). For invalid YAML (an unterminated flow sequence), it throws. _Validates: Requirements 6.1, 6.2_
+- **A14. Optional `cfn-lint` run.** WHERE `cfn-lint` is installed, `cfn-lint template.yaml` exits 0 for every gallery template (example-based, `it.skipIf`). _Validates: Requirements 6.5_

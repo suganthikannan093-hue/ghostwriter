@@ -1,0 +1,158 @@
+# Kiro CLI session log: Round 3 spec authoring: fresh-graveyard, proof-of-resurrection, aws-afterlife (aws-docs MCP via sub-agent, aws-sam power)
+# kiro-cli 2.37.1, logged in with Google; 30 Nov 2026 07:30 IST
+# Mode: V3 spec mode (kiro_default)
+# Command: kiro-cli chat --v3 --mode spec --no-interactive --trust-all-tools --trust-workspace "<prompt>"
+# Transcript = Kiro's streamed output; tool-status noise and [INFO] lines removed; scrubbed for emails, home paths and tokens.
+
+===== PROMPT =====
+GhostWriter repo (Kiroween 2026, Resurrection category; sponsor AWS). Read docs/submission/winnability.md (harsh judge review), all .kiro/steering/*.md (include the manual #pitch steering), the existing specs under .kiro/specs/ (use .kiro/specs/resurrection-polish as the format reference), lib/*.ts and app/components/*.tsx.
+
+This session = SPEC AUTHORING for the three highest-impact improvements. Author three new specs in the same format as .kiro/specs/resurrection-polish: requirements.md with EARS criteria numbered x.y; design.md with a ```mermaid diagram, TypeScript signatures, data models, error handling, and a "## Correctness Properties" section (each property checked with fast-check, linked to requirement ids); tasks.md with "- [ ] N." tasks, sub-bullets and "_Requirements: x.y_" lines, 8-14 tasks, final verify task. Keep lib/ pure and the offline demo working with no API key.
+
+Use your todo list to track the three specs. Delegate the AWS documentation research for Spec 3 to a sub-agent (invoke_sub_agent) if available.
+
+Spec 1: .kiro/specs/fresh-graveyard/ — innovation + impact ("When a platform dies, its behaviour shouldn't.").
+  - New gallery (7 cards, Parse first): Parse.com Cloud Code (2011-2017; the shutdown gave thousands of apps one year to migrate), Yahoo Pipes (2007-2015), Pebble watchface C SDK (2013-2016), Google Wave gadget (2009-2012), Java applet (1995-2017 deprecation), plus two distinct classics kept: WAP/WML Nokia Snake and ICQ buddy list. RETIRE GeoCities, Winamp, Flash, Clippy, MySpace and Google Reader (crowded in last year's gallery). Each new entry needs an authentic snippet (~10-20 lines), born/died, causeOfDeath one-liner, an era (add a new "web-2.0" Era with its own tombstone theme for Parse/Pipes/Wave, and a "wearable" or reuse "wap" LCD theme for Pebble — decide and justify), detectEra keywords (word-boundary matching only), and a tailored offline demo spec.
+  - Reframe hero copy around platform sunsets; make Parse.com the first card.
+  - Carry over: every detectEra keyword uses word-boundary matching; in Abandoned-idea mode with no gallery match the tombstone uses the generic era; the header .badge never wraps.
+  - Update .kiro/steering/product.md gallery wording accordingly (steering is part of this spec's tasks).
+Spec 2: .kiro/specs/proof-of-resurrection/ — "Behaviour survives the runtime."
+  - Extend the Spec model with `properties: { id, title, statement, requirements: string[], arbitraries: string, check: string }[]` (a behavioural contract: correctness properties extracted from the dead artifact, e.g. Parse: "beforeSave rejects a score object without playerName", "afterSave increments exactly once"; Pipes: "filter then sort is order-stable and never adds items"; Snake: "length grows by exactly 1 per food, the snake never occupies a cell twice"). Update SpecSchema, specJsonSchema (OpenAI strict schema) and every demo spec together (steering rule), and the LLM prompt in lib/prompt.ts to ask for 3-5 properties.
+  - Render them in the generated design.md as "## Correctness Properties", and add tests/properties.test.ts + fast-check devDependency to every generated TypeScript starter (python-fastapi gets hypothesis tests instead).
+  - UI: a new "🧪 Contract" tab listing each property with its EARS links, plus a "Proof of Resurrection" panel that, for gallery entries with a reference core, actually RUNS the properties in the browser with fast-check against a small pure reference implementation (lib/reborn/<id>.ts, one tiny pure module per entry; at minimum Parse, Yahoo Pipes, Pebble and WAP Snake) and shows "✓ N runs passed" per property, or the shrunk counterexample on failure. Only claim "verified" for properties that really ran.
+  - GhostWriter's own tests: convert hand-rolled "property-style" loops to real fast-check properties (sanitised paths never contain "..", detectEra never throws and returns a known Era, every gallery demo spec parses with SpecSchema, every demo property references an existing requirement id, every reference core satisfies its own properties).
+Spec 3: .kiro/specs/aws-afterlife/ — sponsor fit, templates and docs only (no AWS account, nothing deployed).
+  - New starter stack option "aws-sam" ("AWS serverless: Lambda + DynamoDB + HTTP API (SAM)"). Generated files: template.yaml (AWS::Serverless::Function nodejs runtime per aws-target steering, HttpApi events, AWS::Serverless::SimpleTable, a Schedule/ScheduleV2 event when the dead tech had cron/batch behaviour, DynamoDBCrudPolicy, no account ids, no hard-coded region), src/handler.ts, README with `sam validate --lint`, `sam build`, `sam deploy --guided`, plus the properties test.
+  - A pure lib/aws.ts mapping dead components to AWS services ("Parse Cloud Code beforeSave/afterSave -> Lambda", "Parse class -> DynamoDB table", "Parse background job -> EventBridge Scheduler", "Yahoo Pipes module -> Step Functions state", "applet/static assets -> S3 + CloudFront", "CGI script -> Lambda", "flat file -> DynamoDB") rendered as an "AWS afterlife" table in design.md and in the Before/After view.
+  - Use the aws-docs MCP server tools (search_documentation / read_documentation) and/or the installed aws-sam power to confirm resource property names before writing the design; cite the doc URLs in design.md. Report exactly which MCP/power tools you called.
+  - Validation: a vitest test that parses every generated template.yaml (YAML parse tolerating CloudFormation intrinsic tags like !Ref/!GetAtt/!Sub) and checks required keys; document optional cfn-lint use.
+
+Do not modify app/, lib/ or tests/ in this session (only .kiro/specs/** and .kiro/steering/product.md is allowed if a spec task says so — prefer leaving steering edits as tasks). Do not git commit or push. Never read or print .env* files or secrets. End with a short summary listing the files created and the MCP/power/sub-agent tools you used.
+
+===== OUTPUT (s12.try1.raw.log) =====
+[ERROR] (node:375769) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+I'll start by reading the context files.
+[tool] List Directory
+[tool] Read File
+[tool] Run Command
+[tool] Run Command
+[tool] Run Command
+[tool] Run Command
+[tool] Run Command
+[tool] Run Command
+[tool] Read File
+Starting the AWS research sub-agent now. I'll write specs 1 and 2 while it runs.
+[tool] Sub-agent: general-task-execution
+[tool] Kiro Powers
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_sections
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] status: Failed
+[tool] status: Failed: @aws-docs/read_sections
+[tool] @aws-docs/search_table
+[tool] @aws-docs/search_table
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_sections
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] status: Failed: @aws-docs/read_documentation
+[tool] @aws-docs/search_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/search_documentation
+[tool] @aws-docs/search_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_sections
+[tool] @aws-docs/read_sections
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/search_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] @aws-docs/read_documentation
+[tool] Run Command
+Now writing Spec 1.
+[tool] Write File
+[tool] Replace in File
+[tool] Write File
+[tool] Replace in File
+[tool] Write File
+Spec 1 is written. Now Spec 2.
+[tool] Write File
+[tool] Replace in File
+[tool] Replace in File
+[tool] status: Failed: aborted
+[tool] Write File
+[tool] Write File
+[tool] Kiro Powers
+[tool] Write File
+[tool] Write File
+[tool] Replace in File
+[tool] Replace in File
+[tool] Write File
+[tool] Run Command
+I wrote the three specs under `.kiro/specs/`. Each has `requirements.md`, `design.md` and `tasks.md`, in the resurrection-polish format. I did not run or build anything, so none of the specs' commands have been tried. A script confirmed that every requirement id cited in a task or property exists in that spec's `requirements.md`. `git status` shows only the three new spec folders, and nothing was committed.
+
+| Spec | Tasks | Requirements | Design |
+|---|---|---|---|
+| `fresh-graveyard` | 12 | 8 requirements | 10 fast-check properties |
+| `proof-of-resurrection` | 13 | 8 requirements | 15 fast-check properties |
+| `aws-afterlife` | 13 | 7 requirements | 14 fast-check properties |
+
+Decisions you may want to check:
+- **Pebble gets its own `wearable` era** (e-paper grey), not the `wap` theme. Reusing `wap` would make a watch look like Snake. Parse, Pipes and Wave share `web-2.0`, and the Java applet reuses `90s-web`.
+- **Retired platforms stay recognised by `detectEra`.** Only the gallery cards go, plus the Clippy-only `mso` rule. Pasted GeoCities code still gets a tombstone.
+- **The proof panel verifies the code that ships.** For Parse, Pipes, Pebble and Snake, the zip's `src/core.ts` must be byte-identical to the reference core in `lib/reborn/<id>.ts`, and a test enforces it. Wave, applet and ICQ show "Contract only, not run".
+- **`fc.check` is allowed in `lib/proof.ts`.** `pbt.md` forbids it only in tests.
+- **AWS mapping is a derived `afterlife` field.** It is computed in `lib/`, kept in `SpecSchema` with a default, and excluded from `specJsonSchema` through a `DERIVED_FIELDS` list.
+- **The model never writes `template.yaml`.** In LLM mode it writes only `src/core.ts`, and `lib/aws.ts` generates everything else.
+- **Spec dependencies.** Spec 2 depends on spec 1 and spec 3 on both, so build them in order 1, 2, 3.
+
+**Unconfirmed items:**
+- **Unconfirmed in the AWS docs.** These are the `Outputs.ApiUrl` pattern, whether cfn-lint handles the SAM transform, whether `sam validate` needs a region, and whether SAM CLI bundles cfn-lint for `--lint`. The `design.md` assumptions table marks them, and task 11 in the AWS spec verifies them.
+- **Inferred, not stated.** The esbuild handler resolution is inferred from the docs example, and the nested DynamoDB keys come from the power's guide and the CloudFormation reference.
+- **Dates to check.** I wrote the cause-of-death dates from memory. Fresh-graveyard task 4 makes the builder verify each against a primary source before keeping it.
+
+**Tools used:**
+- **Todo list:** I had no todo tool in this session, so I tracked the three specs in my plan instead.
+- **Sub-agent:** `invoke_sub_agent` with `general-task-execution` did the AWS research for spec 3. It made 47 calls, all read-only:
+  - `tool_load` ×2
+  - `kiro_powers` `activate` for `aws-sam`
+  - `aws-docs::read_documentation` ×33 (1 failed)
+  - `aws-docs::read_sections` ×4 (1 failed)
+  - `aws-docs::search_table` ×3 (1 failed)
+  - `aws-docs::search_documentation` ×4
+- **Power:** the `aws-sam` power's servers listed no tools, so I called none of them. I read its steering file with `kiro_powers` `readSteering` (`cloudformation.md`) and took the baseline items from it: table SSE, point-in-time recovery, X-Ray tracing, SAM policy templates and pay-per-request. I made no `aws-docs` or `fetch` calls myself.
+- **Other:** I also used `read_file`, `execute_bash` and `fs_write` for reading and writing.
+
+Files are in `/workspace/ghostwriter/.kiro/specs/`:
+- fresh-graveyard/requirements.md
+- fresh-graveyard/design.md
+- fresh-graveyard/tasks.md
+- proof-of-resurrection/requirements.md
+- proof-of-resurrection/design.md
+- proof-of-resurrection/tasks.md
+- aws-afterlife/requirements.md
+- aws-afterlife/design.md
+- aws-afterlife/tasks.md
