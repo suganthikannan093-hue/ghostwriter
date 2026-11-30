@@ -1,0 +1,25 @@
+PASS demo badge DEMO MODE · offline, no AI
+PASS 8 gallery cards ["Parse.com Cloud Code","Yahoo Pipes","Pebble Watchface (C SDK)","GeoCities Guestbook CGI","Winamp Skins & Playlists","Macromedia Flash Game","ICQ/AIM Buddy List","WAP/Nokia Snake"]
+PASS Parse first 
+PASS retired gone 
+PASS stack options nextjs,node-cli,python-fastapi,aws-sam
+PASS resurrect Parse.com Cloud Code tomb era-web-2-0
+PASS proof Parse.com Cloud Code 3 props
+PASS resurrect Yahoo Pipes tomb era-web-2-0
+PASS proof Yahoo Pipes 3 props
+PASS resurrect Pebble Watchface (C SDK) tomb era-wearable
+PASS proof Pebble Watchface (C SDK) 3 props
+PASS resurrect GeoCities Guestbook CGI tomb era-90s-web
+PASS contract-only GeoCities Guestbook CGI 
+PASS resurrect Winamp Skins & Playlists tomb era-early-2000s
+PASS contract-only Winamp Skins & Playlists 
+PASS resurrect Macromedia Flash Game tomb era-flash
+PASS contract-only Macromedia Flash Game 
+PASS resurrect ICQ/AIM Buddy List tomb era-early-2000s
+PASS contract-only ICQ/AIM Buddy List 
+PASS resurrect WAP/Nokia Snake tomb era-wap
+PASS proof WAP/Nokia Snake 3 props
+PASS aws-sam files .kiro/hooks/spec-sync.json,.kiro/specs/parse-cloud-code-reborn/design.md,.kiro/specs/parse-cloud-code-reborn/requirements.md,.kiro/specs/parse-cloud-code-reborn/tasks.md,.kiro/steering/pbt.md,.kiro/steering/product.md,.kiro/steering/structure.md,.kiro/steering/tech.md,package.json,README.md,src/core.ts,src/handler.ts,src/validate.ts,template.yaml,tests/core.test.ts,tests/properties.test.ts,tsconfig.json
+PASS idea -> generic tomb era-generic
+PASS badge no wrap at 390 
+PASS no console errors 
