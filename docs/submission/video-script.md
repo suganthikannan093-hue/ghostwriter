@@ -1,26 +1,27 @@
-# Video script and shot list: GhostWriter (target 2:45, hard limit < 3:00)
+# Video script and shot list: GhostWriter — "The afterlife of sunset platforms" (target 2:40, hard limit < 3:00)
 
-Rules: public YouTube, **no copyrighted music** (silence, or royalty-free or self-made audio only), and no third-party logos. Gallery text names dead products as historical references. Keep them on screen briefly and **do not zoom in on the Winamp card** (its epitaph quotes a well-known slogan). GeoCities is the most common pick from last year's entries, so open on **Flash** and **WAP Snake** and use GeoCities only for the Before/After proof. Record at 1920×1080 in offline demo mode (`GHOSTWRITER_MODE=demo npm run dev`).
+Rules: public YouTube, **no copyrighted music** (silence or royalty-free/self-made audio only), no third-party logos. Gallery text names dead products only as historical references; keep them on screen briefly. **Lead with Parse.com**, not GeoCities (the most common pick in last year's entries). Record at 1920×1080 in offline demo mode: `GHOSTWRITER_MODE=demo npm run dev` (demo mode is instant, deterministic and makes no AI calls).
+
+Ready-made footage from the headless smoke test is in [`../video-assets/`](../video-assets/): `flow-gallery-proof-awssam.mp4` (25 s, all 8 cards, proof runs, AWS SAM stack), `01-hero-graveyard.png`, `tomb-*.png`, `contract-*.png` (proof results), `02-parse-before-after.png`, `04-parse-aws-sam-template.png`, `05-parse-aws-afterlife.png`, `06-mobile-390.png`. Use them as B-roll or as a fallback, but a live screen recording at 1080p will look better.
 
 | # | Time | Shot (screen) | Voice-over | Needs |
 | --- | --- | --- | --- | --- |
-| 1 | 0:00–0:15 | Landing page; slow pan across the **Dead Tech Graveyard** | "Every app runs on a platform that will die. Flash. WAP. GeoCities. The ideas were good; the runtimes weren't." | Browser |
-| 2 | 0:15–0:35 | Click **Macromedia Flash Game** → ActionScript loads → **⚡ Resurrect** → neon Flash tombstone, *RIP 1998–2020* | "GhostWriter resurrects dead tech. Pick a tombstone, or paste your own." | Browser |
-| 3 | 0:35–0:55 | Scroll `requirements.md` (EARS `WHEN … THEN … SHALL`), then `tasks.md` | "You get a real Kiro spec: user stories, EARS acceptance criteria, a design and tasks linked to requirements." | Browser |
-| 4 | 0:55–1:15 | **GeoCities** card → Resurrect → **⏪ Before / After ⏩**: 1999 Perl on the left, modern stack, first tasks and file tree on the right | "Before and after, side by side: the dead remains, and what they become." | Browser |
-| 5 | 1:15–1:25 | Quick cut: **WAP Snake** Nokia-LCD tombstone | "Every era gets its own tombstone." | Browser |
-| 6 | 1:25–1:40 | Starter code tab (orange `.kiro/` files) → **Download zip** | "Download it as a Kiro project: steering, a hook and a runnable starter." | Browser |
-| 7 | 1:40–2:00 | **Kiro IDE**: open the unzipped project → Specs panel → **Start task** on task 1 → spec-sync hook ticks it | "Open it in Kiro, and the resurrection continues, task by task." | **Kiro IDE on screen** |
-| 8 | 2:00–2:35 | **Kiro IDE** on the GhostWriter repo: `.kiro/specs` (all tasks ticked), steering (always, fileMatch, manual), agents, the `aws-sam` power, MCP; save `lib/eras.ts` → **era-guard** hook fires. Then 3 s on `docs/kiro-logs/` and the reviewer agent's P1 list | "GhostWriter was built the same way. Kiro wrote our specs in spec mode and implemented every task. Our reviewer agent's findings became a third spec. Hooks run tests and guard accessibility on every save." | **Kiro IDE on screen** (IDE hooks fire only there) |
-| 9 | 2:35–2:45 | Back to the graveyard; ghost logo | "GhostWriter. Nothing you start has to stay dead." | Browser |
+| 1 | 0:00–0:15 | Landing page, slow pan across the **Platform Graveyard** (Parse, Yahoo Pipes, Pebble first) | "Platforms die on someone else's schedule. Parse gave thousands of apps one year to move. Yahoo Pipes and Pebble just went dark. What dies with them isn't the code, it's the behaviour." | Browser |
+| 2 | 0:15–0:35 | Click **Parse.com Cloud Code** → Cloud Code loads → **⚡ Resurrect** → Web 2.0 tombstone, *RIP 2011–2017* | "GhostWriter is the afterlife of sunset platforms. Paste what's left, or pick a tombstone." | Browser |
+| 3 | 0:35–0:50 | `requirements.md` (EARS `WHEN … SHALL`), then `design.md` scrolled to **Correctness Properties** | "You get a real Kiro spec: EARS requirements, a design and tasks. And a behavioural contract: what the old code actually did." | Browser |
+| 4 | 0:50–1:10 | **🧪 Contract** tab → **▶ Run proof** → three rows turn green, "✓ 100 runs passed", **Verified against the reference core** | "Then GhostWriter proves it. fast-check throws a hundred random inputs at the reborn core, right in your browser. beforeSave still rejects a score with no player. The nightly purge never deletes recent scores." | Browser |
+| 5 | 1:10–1:20 | Quick cuts: **Yahoo Pipes** and **Pebble** proofs green; **GeoCities** shows "Contract only, not run" | "We only say verified when it really ran." | Browser |
+| 6 | 1:20–1:40 | Stack → **AWS serverless (SAM)** → Resurrect → Starter code → `template.yaml` → **⏪ Before / After**: "AWS afterlife" (beforeSave → Lambda, Parse class → DynamoDB, background job → EventBridge Scheduler) | "Every zip ships those property tests. And the afterlife can be AWS: Lambda, DynamoDB and a scheduler for the old cron job, all checked with cfn-lint." | Browser (+ optional terminal: `npm run lint:cfn` → "8 of 8 templates passed") |
+| 7 | 1:40–2:00 | **Kiro IDE**: open the unzipped Parse project → **Specs** panel → **Start task** on task 1 | "Open the zip in Kiro and the resurrection continues, task by task." | **Kiro IDE on screen** |
+| 8 | 2:00–2:30 | **Kiro IDE** on the GhostWriter repo: `.kiro/specs` (8 specs, all tasks ticked), steering (always, fileMatch `pbt.md`/`aws-target.md`, manual `#pitch`), the two custom agents, the `aws-sam` power, MCP servers; save `lib/reborn/parse-cloud-code.ts` → **proof-parity** hook fires. 3 s on `docs/kiro-logs/` | "GhostWriter was built the same way. Kiro's spec mode wrote the specs, a sub-agent read the AWS docs over MCP, and our builder agent implemented every task with tests running after each write." | **Kiro IDE on screen** (IDE hooks fire only there) |
+| 9 | 2:30–2:40 | Back to the graveyard; ghost logo; tagline | "GhostWriter. When a platform dies, its behaviour shouldn't." | Browser |
 
-## Shots that need the owner
-- **Shots 7–8 need Kiro IDE** installed, signed in, and recorded by the owner. The CLI cannot show the Specs panel, "Start task" or IDE file-save hooks. Kiro IDE requests also count against the Kiro limit, which is currently exhausted (see `docs/KIRO.md`). Check credits before recording.
-- Backup for shot 8 if the IDE isn't available: a terminal showing `kiro-cli chat --agent ghostwriter-builder` with a write followed by the test run, alongside `docs/kiro-logs/`. That is weaker for judges.
-
-## If the round-2 features ship (proof of resurrection, AWS starter, fresh gallery)
-Replace shot 2 with **Parse.com Cloud Code** (fresh pick), add a 10 s "🧪 Contract: ✓ 100 runs passed" proof shot after shot 4, and choose the **AWS serverless (SAM)** stack in shot 6 to show `template.yaml`.
+## Shots that need Suganthi
+- **Shots 7 and 8 need Kiro IDE** installed and signed in on her own machine (the box has only the CLI, which cannot show the Specs panel, "Start task" or IDE save hooks). IDE requests use the same kiroween-26 credits, so keep it short.
+- Backup for shot 8 if the IDE isn't available: a terminal running `kiro-cli chat --agent ghostwriter-builder` next to `docs/kiro-logs/`. Weaker for judges.
+- Voice-over: her own voice, or a royalty-free TTS voice. No music with a copyright.
 
 ## Recording tips
-- Demo mode gives instant, deterministic results. Live mode takes 10–15 s per resurrection, so cut the wait.
-- Use a clean browser profile, with no bookmarks bar, notifications or personal tabs.
+- Use a clean browser profile, no bookmarks bar, no notifications or personal tabs.
+- Do not show `.env.local`, terminals with keys, or the account page.
+- Live mode (with an OpenAI key) takes 10–15 s per resurrection; stick to demo mode for the video.
