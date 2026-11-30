@@ -8,10 +8,16 @@ export const InputSchema = z.object({
   stack: z.enum(["nextjs", "node-cli", "python-fastapi"]).default("nextjs"),
 });
 export type ResurrectInput = z.infer<typeof InputSchema>;
+export type Stack = ResurrectInput["stack"];
 
 const Story = z.object({ title: z.string(), story: z.string(), criteria: z.array(z.string()) });
 const Task = z.object({ title: z.string(), details: z.array(z.string()), requirements: z.array(z.string()) });
 const File = z.object({ path: z.string(), content: z.string() });
+const Property = z.object({
+  id: z.string(), title: z.string(), statement: z.string(),
+  requirements: z.array(z.string()), arbitraries: z.string(), check: z.string(),
+});
+export type Property = z.infer<typeof Property>;
 
 export const SpecSchema = z.object({
   projectName: z.string(),
@@ -32,6 +38,7 @@ export const SpecSchema = z.object({
   tasks: z.array(Task),
   steering: z.object({ product: z.string(), tech: z.string(), structure: z.string() }),
   files: z.array(File),
+  properties: z.array(Property),
 });
 export type Spec = z.infer<typeof SpecSchema>;
 export type Source = "openai" | "demo";
@@ -48,4 +55,5 @@ export const specJsonSchema = obj({
   tasks: arr(obj({ title: s, details: arr(s), requirements: arr(s) })),
   steering: obj({ product: s, tech: s, structure: s }),
   files: arr(obj({ path: s, content: s })),
+  properties: arr(obj({ id: s, title: s, statement: s, requirements: arr(s), arbitraries: s, check: s })),
 });

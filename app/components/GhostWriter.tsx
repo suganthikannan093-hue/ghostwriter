@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import JSZip from "jszip";
-import type { ResurrectResponse } from "@/lib/schema";
+import type { ResurrectResponse, Spec, Stack } from "@/lib/schema";
 import { MAX_INPUT, MIN_INPUT } from "@/lib/schema";
 import { allFiles, designMd, requirementsMd, tasksMd } from "@/lib/markdown";
 import { bundleMd } from "@/lib/bundle";
 import GalleryGrid from "./GalleryGrid";
+import ProofPanel from "./ProofPanel";
 import { eraClass, resolveEra, type Era, type GalleryEntry } from "@/lib/eras";
 
 // Remaining quick-load sample: the gallery covers the dead platforms,
@@ -17,12 +18,13 @@ const SAMPLES: Record<string, { mode: "idea" | "legacy"; text: string }> = {
   },
 };
 
-type Tab = "requirements" | "design" | "tasks" | "code" | "before-after";
+type Tab = "requirements" | "design" | "tasks" | "contract" | "code" | "before-after";
 
-const TABS: Tab[] = ["requirements", "design", "tasks", "code", "before-after"];
+const TABS: Tab[] = ["requirements", "design", "tasks", "contract", "code", "before-after"];
 
 function tabLabel(t: Tab): string {
   if (t === "code") return "Starter code";
+  if (t === "contract") return "🧪 Contract";
   if (t === "before-after") return "⏪ Before / After ⏩";
   return `${t}.md`;
 }
@@ -66,6 +68,37 @@ function AfterContent({ res }: { res: ResurrectResponse }) {
   );
 }
 
+// ── ContractPanel ─────────────────────────────────────────────────────────────
+
+function ContractPanel({ spec, source, match, onRequirement }: {
+  spec: Spec; source: "openai" | "demo"; match: GalleryEntry | null; onRequirement: () => void;
+}) {
+  if (spec.properties.length === 0) {
+    return <p className="muted">No contract extracted for this resurrection.</p>;
+  }
+  return (
+    <div className="contract">
+      <ol className="contract-list">
+        {spec.properties.map((p) => (
+          <li key={p.id}>
+            <h3>{p.title}</h3>
+            <p>{p.statement}</p>
+            <p className="muted">
+              Validates:{" "}
+              {p.requirements.map((r) => (
+                <button key={r} className="reqlink" onClick={onRequirement} aria-label={`Requirement ${r}, open requirements.md`}>
+                  {r}
+                </button>
+              ))}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <ProofPanel entry={match} specSource={source} />
+    </div>
+  );
+}
+
 // ── BeforeAfterPanel ──────────────────────────────────────────────────────────
 
 function BeforeAfterPanel({ text, era, res }: { text: string; era: Era; res: ResurrectResponse }) {
@@ -86,7 +119,9 @@ function BeforeAfterPanel({ text, era, res }: { text: string; era: Era; res: Res
 export default function GhostWriter() {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"idea" | "legacy">("legacy"); // Dead tech is default
-  const [stack, setStack] = useState("nextjs");
+  const [stack, setStack] = useState<Stack>("nextjs");
+  const [resultStack, setResultStack] = useState<Stack>("nextjs");
+  const [runId, setRunId] = useState(0);
   const [serverDemo, setServerDemo] = useState<boolean | null>(null);
   const [forceDemo, setForceDemo] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -110,7 +145,7 @@ export default function GhostWriter() {
       .catch(() => setServerDemo(true));
   }, []);
 
-  const files = useMemo(() => (res ? allFiles(res.spec) : {}), [res]);
+  const files = useMemo(() => (res ? allFiles(res.spec, resultStack) : {}), [res, resultStack]);
   const paths = useMemo(
     () =>
       Object.keys(files).sort((a, b) =>
@@ -153,11 +188,13 @@ export default function GhostWriter() {
       const { era: detectedEra, match: matched } = resolveEra(snapshot, mode);
 
       setRes(j);
+      setResultStack(stack);
+      setRunId((n) => n + 1); // a new resurrection resets any proof results
       setEra(detectedEra);
       setInputSnapshot(snapshot);
       setGalleryMatch(matched);
       setTab("requirements");
-      setFile(Object.keys(allFiles(j.spec)).find((p) => !p.startsWith(".kiro")) ?? "");
+      setFile(Object.keys(allFiles(j.spec, stack)).find((p) => !p.startsWith(".kiro")) ?? "");
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -236,7 +273,7 @@ export default function GhostWriter() {
         <div>
           <h1>Ghost<span>Writer</span></h1>
           <p className="sub">The afterlife of sunset platforms.</p>
-          <p className="sub2">Paste what&apos;s left of a sunset platform. Get a Kiro spec and a runnable starter.</p>
+          <p className="sub2">Paste what&apos;s left of a sunset platform. Get a Kiro spec, a behavioural contract and a runnable starter.</p>
         </div>
         {serverDemo !== null && (
           <span className={`badge ${demoActive ? "demo" : "live"}`}>
@@ -291,7 +328,7 @@ export default function GhostWriter() {
             ))}
           </div>
           <label htmlFor="stack">Starter stack</label>
-          <select id="stack" value={stack} onChange={(e) => setStack(e.target.value)}>
+          <select id="stack" value={stack} onChange={(e) => setStack(e.target.value as Stack)}>
             <option value="nextjs">Next.js + TypeScript</option>
             <option value="node-cli">Node.js CLI (TypeScript)</option>
             <option value="python-fastapi">Python FastAPI</option>
@@ -371,6 +408,14 @@ export default function GhostWriter() {
               {tab === "before-after" ? (
                 /* Task 4: combined Before/After panel */
                 <BeforeAfterPanel text={inputSnapshot} era={era} res={res} />
+              ) : tab === "contract" ? (
+                <ContractPanel
+                  key={runId}
+                  spec={res.spec}
+                  source={res.source}
+                  match={galleryMatch}
+                  onRequirement={() => setTab("requirements")}
+                />
               ) : tab !== "code" ? (
                 <pre className="doc">{doc}</pre>
               ) : (

@@ -14,6 +14,7 @@ export interface EntryBlueprint {
   tasks: Spec["tasks"];
   steering: Spec["steering"];
   files: Spec["files"]; // package.json, README.md, src/core.ts, src/index.ts, tests/core.test.ts
+  properties: Spec["properties"]; // the behavioural contract, TypeScript (fast-check) flavour
 }
 
 const mermaid = (body: string) => "```mermaid\n" + body + "\n```";
@@ -50,6 +51,117 @@ function starter(id: GalleryId, shortName: string, core: string, index: string, 
     { path: "tests/core.test.ts", content: test },
   ];
 }
+
+type Prop = Spec["properties"][number];
+const prop = (id: string, title: string, statement: string, requirements: string[], arbitraries: string, check: string): Prop => ({
+  id, title, statement, requirements, arbitraries, check,
+});
+
+// ── Behavioural contracts (fast-check, TypeScript). Ids match lib/reborn for the four reference cores. ──
+
+const PARSE_PROPS = [
+  prop("before-save-requires-player-name", "beforeSave rejects a score without playerName",
+    "For any score object, beforeSave accepts it if and only if playerName is a non-empty string.", ["1.1", "1.2"],
+    "fc.record({ playerName: fc.option(fc.string(), { nil: undefined }), score: fc.integer() })",
+    "(o) => core.beforeSave(o).ok === Boolean(o.playerName)"),
+  prop("after-save-increments-once", "afterSave adds the score to the total exactly once",
+    "For any player total and saved score, afterSave returns the total plus the score.", ["2.1"],
+    "fc.record({ totalScore: fc.integer({ min: -1000, max: 1000 }) }), fc.record({ score: fc.integer({ min: -1000, max: 1000 }) })",
+    "(p, s) => core.afterSave(p, s).totalScore === p.totalScore + s.score"),
+  prop("purge-keeps-recent-scores", "The purge job never deletes scores newer than its cutoff",
+    "For any list of scores and any cutoff, purge keeps exactly the scores created at or after the cutoff.", ["3.1", "3.2"],
+    "fc.array(fc.record({ createdAt: fc.integer({ min: 0, max: 1000 }) })), fc.integer({ min: 0, max: 1000 })",
+    "(xs, cutoff) => { const out = core.purge(xs, cutoff); return out.every((s) => s.createdAt >= cutoff) && out.length === xs.filter((s) => s.createdAt >= cutoff).length; }"),
+];
+
+const PIPES_PROPS = [
+  prop("filter-sort-stable-and-subset", "Filter then sort is order-stable and never adds items",
+    "For any feed, filtering then sorting returns only items of the feed, newest first, with equal dates in their original order.", ["1.2", "2.2"],
+    'fc.array(fc.record({ title: fc.constantFrom("cat a", "dog", "cat b", "hacker cat"), pubDate: fc.integer({ min: 0, max: 5 }) }))',
+    '(items) => { const t = items.map((it, i) => ({ ...it, i })); const out = core.sortByDateDesc(core.filterItems(t, "cat")); return out.length <= t.length && out.every((o) => t.includes(o)) && out.every((o, k) => k === 0 || out[k - 1].pubDate > o.pubDate || (out[k - 1].pubDate === o.pubDate && out[k - 1].i < o.i)); }'),
+  prop("truncate-bounds-length", "Truncate returns at most count items",
+    "For any list and any count, truncate returns min(length, max(0, count)) items.", ["3.1", "3.2"],
+    "fc.array(fc.integer()), fc.integer({ min: -5, max: 50 })",
+    "(xs, n) => core.truncate(xs, n).length === Math.min(xs.length, Math.max(0, n))"),
+  prop("filter-is-idempotent", "Filtering twice equals filtering once",
+    "For any feed and any filter text, applying the filter twice gives the same items as applying it once.", ["1.1"],
+    "fc.array(fc.record({ title: fc.string(), pubDate: fc.integer() })), fc.string()",
+    "(items, text) => JSON.stringify(core.filterItems(core.filterItems(items, text), text)) === JSON.stringify(core.filterItems(items, text))"),
+];
+
+const PEBBLE_PROPS = [
+  prop("time-fits-buffer", "Formatted time fits the six-byte buffer",
+    "For every valid time and either clock style, the formatted text fits the display buffer with its terminator.", ["3.1"],
+    "fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 }), fc.boolean()",
+    "(h, m, is24) => core.fitsBuffer(core.formatTime(h, m, is24))"),
+  prop("24h-round-trips", "24-hour format parses back to the same time",
+    "For every valid time, parsing the 24-hour text returns the original hours and minutes.", ["1.1", "1.2"],
+    "fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 })",
+    "(h, m) => { const t = core.parseTime(core.formatTime(h, m, true)); return t !== null && t.hours === h && t.minutes === m; }"),
+  prop("12h-hour-in-range", "The 12-hour hour is between 01 and 12",
+    "For every valid time, the 12-hour text shows an hour from 1 to 12.", ["2.1", "2.2"],
+    "fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 })",
+    "(h, m) => { const hh = Number(core.formatTime(h, m, false).slice(0, 2)); return hh >= 1 && hh <= 12; }"),
+];
+
+const SNAKE_MOVES = 'fc.array(fc.constantFrom("up", "down", "left", "right"), { maxLength: 60 })';
+const SNAKE_PROPS = [
+  prop("grows-by-one-per-food", "The snake grows by exactly one cell per food",
+    "For any sequence of moves, each live tick changes the snake length by exactly the score gained.", ["2.1"], SNAKE_MOVES,
+    "(ms) => { const s = core.simulate(core.initial(5, 3), ms); return s.every((g, i) => i === 0 || !g.alive || g.snake.length === s[i - 1].snake.length + (g.score - s[i - 1].score)); }"),
+  prop("no-cell-twice", "The snake never occupies a cell twice",
+    "For any sequence of moves, no state has two snake segments in the same cell.", ["3.2"], SNAKE_MOVES,
+    "(ms) => core.simulate(core.initial(5, 3), ms).every((g) => g.snake.every((p, i) => g.snake.findIndex((q) => q.x === p.x && q.y === p.y) === i))"),
+  prop("head-stays-in-grid-or-dies", "The snake stays in the grid or the game ends",
+    "For any sequence of moves, every live state keeps all segments inside the grid.", ["3.1"], SNAKE_MOVES,
+    "(ms) => core.simulate(core.initial(5, 3), ms).every((g) => !g.alive || g.snake.every((p) => p.x >= 0 && p.y >= 0 && p.x < g.width && p.y < g.height))"),
+];
+
+const GEO_PROPS = [
+  prop("guestbook-newest-first", "The guestbook lists entries newest first",
+    "For any signing times, the listing contains every entry once and never has an older entry before a newer one.", ["3.1", "3.2"],
+    "fc.array(fc.integer({ min: 0, max: 1000 }))",
+    '(times) => { let e = []; times.forEach((t, i) => { const r = core.sign(e, "n" + i, "m", t); if (Array.isArray(r)) e = r; }); const out = core.newestFirst(e); return out.length === times.length && out.every((x, i) => i === 0 || out[i - 1].at >= x.at); }'),
+  prop("guestbook-rejects-empty-fields", "An empty name or message is rejected",
+    "For any text, signing with a blank name or a blank message returns an error.", ["2.1", "2.2"],
+    'fc.constantFrom("", " ", "\\t"), fc.string()',
+    '(blank, other) => "error" in core.sign([], blank, other, 0) && "error" in core.sign([], other, blank, 0)'),
+];
+
+const WORD = "fc.stringMatching(/^[A-Za-z0-9]{1,12}$/)";
+const WINAMP_PROPS = [
+  prop("shuffle-is-permutation", "Shuffle returns a permutation of the playlist",
+    "For any playlist and any seed, shuffle returns the same items in some order.", ["3.1", "3.2"],
+    "fc.array(fc.integer()), fc.nat()",
+    "(xs, seed) => JSON.stringify([...core.shuffle(xs, seed)].sort((a, b) => a - b)) === JSON.stringify([...xs].sort((a, b) => a - b))"),
+  prop("m3u-round-trips", "Formatting then parsing an .m3u gives back the tracks",
+    "For any list of tracks, parsing the formatted playlist returns the same titles, lengths and paths.", ["2.2"],
+    `fc.array(fc.record({ path: ${WORD}, title: ${WORD}, seconds: fc.integer({ min: 0, max: 9999 }) }))`,
+    "(t) => { const back = core.parseM3u(core.formatM3u(t)); return back.length === t.length && back.every((x, i) => x.title === t[i].title && x.seconds === t[i].seconds && x.path === t[i].path); }"),
+];
+
+const FLASH_PROPS = [
+  prop("score-never-decreases", "The score never decreases",
+    "For any sequence of point values, the score after each hit is at least the score before it.", ["2.2"],
+    "fc.array(fc.integer({ min: -20, max: 20 }))",
+    "(ev) => { let s = core.start(); return ev.every((e) => { const n = core.hit(s, e); const ok = n.score >= s.score; s = n; return ok; }); }"),
+  prop("lives-never-negative", "Lives never go below zero",
+    "For any number of misses, lives equal the starting lives minus the misses, but never less than zero.", ["3.2", "3.3"],
+    "fc.integer({ min: 0, max: 20 })",
+    "(n) => { let s = core.start(); for (let i = 0; i < n; i++) s = core.miss(s); return s.lives === Math.max(0, core.START_LIVES - n); }"),
+];
+
+const BUDDY_ADDS = 'fc.array(fc.record({ g: fc.constantFrom("A", "B", "C"), uin: fc.integer({ min: 1, max: 5 }) }))';
+const BUDDY_BUILD = 'let gs = []; for (const a of adds) gs = core.addBuddy(gs, a.g, { uin: a.uin, nick: "n", status: "online" });';
+const ICQ_PROPS = [
+  prop("buddy-in-exactly-one-group", "A buddy appears in exactly one group",
+    "For any sequence of adds, no UIN is listed twice across all groups.", ["1.2", "2.1"], BUDDY_ADDS,
+    `(adds) => { ${BUDDY_BUILD} const uins = gs.flatMap((g) => g.buddies.map((b) => b.uin)); return new Set(uins).size === uins.length; }`),
+  prop("status-change-keeps-count", "A status change keeps the buddy count",
+    "For any buddy list and any UIN, changing a status leaves the number of buddies unchanged.", ["3.2"],
+    `${BUDDY_ADDS}, fc.integer({ min: 1, max: 5 })`,
+    `(adds, uin) => { ${BUDDY_BUILD} return core.countBuddies(core.setStatus(gs, uin, "away")) === core.countBuddies(gs); }`),
+];
 
 // ── Parse.com Cloud Code ──────────────────────────────────────────────────────
 
@@ -110,6 +222,7 @@ describe("parse cloud code", () => {
 `;
 
 const parse: EntryBlueprint = {
+  properties: PARSE_PROPS,
   shortName: "Parse Cloud Code",
   intro:
     "This spec resurrects Parse.com Cloud Code: the beforeSave and afterSave hooks and the nightly job that backed Parse apps until the 2017 shutdown. Each hook becomes a pure, tested TypeScript function that runs on any Node host.",
@@ -247,6 +360,7 @@ describe("yahoo pipes", () => {
 `;
 
 const pipes: EntryBlueprint = {
+  properties: PIPES_PROPS,
   shortName: "Yahoo Pipes",
   intro:
     "This spec resurrects Yahoo Pipes: the fetch, filter, sort and truncate modules that mashups chained together before the 2015 shutdown. Each module becomes a typed pure function and the pipe becomes their composition.",
@@ -379,6 +493,7 @@ describe("pebble watchface", () => {
 `;
 
 const pebble: EntryBlueprint = {
+  properties: PEBBLE_PROPS,
   shortName: "Pebble Watchface",
   intro:
     "This spec resurrects a Pebble SDK watchface: the tick handler that formatted the time for a 144 by 168 e-paper display until Pebble ended in 2016. The formatting becomes a pure, tested function that respects the 12 and 24-hour setting and the fixed-size display buffer.",
@@ -490,6 +605,7 @@ describe("geocities guestbook", () => {
 `;
 
 const geocities: EntryBlueprint = {
+  properties: GEO_PROPS,
   shortName: "GeoCities Guestbook",
   intro:
     "This spec resurrects a 1999 GeoCities guestbook CGI that appended name and message pairs to guestbook.txt until GeoCities closed in 2009. The behaviour becomes a pure TypeScript module: sign the book, reject empty fields, list newest first.",
@@ -629,6 +745,7 @@ describe("winamp playlist", () => {
 `;
 
 const winamp: EntryBlueprint = {
+  properties: WINAMP_PROPS,
   shortName: "Winamp Playlist",
   intro:
     "This spec resurrects Winamp playlists: the .m3u and .pls files that listed tracks until Winamp went offline in 2013. Parsing, writing and shuffling become pure functions with a lossless round trip.",
@@ -750,6 +867,7 @@ describe("flash game", () => {
 `;
 
 const flash: EntryBlueprint = {
+  properties: FLASH_PROPS,
   shortName: "Flash Game",
   intro:
     "This spec resurrects a Macromedia Flash shooter written in ActionScript 2.0, which lost its runtime when Adobe ended Flash on 31 December 2020. The score and lives rules become a pure state machine that any renderer can drive.",
@@ -879,6 +997,7 @@ describe("icq buddy list", () => {
 `;
 
 const icq: EntryBlueprint = {
+  properties: ICQ_PROPS,
   shortName: "ICQ Buddy List",
   intro:
     "This spec resurrects an ICQ/AIM buddy list export: UIN-numbered buddies sorted into named groups with presence status, as kept by clients until ICQ's decline through 2017. Group membership and presence become pure, typed operations.",
@@ -988,6 +1107,13 @@ export function step(g: Game, requested: Dir): Game {
   const snake = [head, ...body];
   return { ...g, dir, snake, score: g.score + (eats ? 1 : 0), food: eats ? nextFood(g.width, g.height, snake) : g.food };
 }
+
+/** Every state from the start through each move, in order. */
+export function simulate(g: Game, moves: Dir[]): Game[] {
+  const states = [g];
+  for (const m of moves) states.push(step(states[states.length - 1], m));
+  return states;
+}
 `;
 
 const SNAKE_INDEX = String.raw`import { initial, step, type Dir } from "./core";
@@ -1038,6 +1164,7 @@ describe("wap snake", () => {
 `;
 
 const snake: EntryBlueprint = {
+  properties: SNAKE_PROPS,
   shortName: "WAP Snake",
   intro:
     "This spec resurrects a WAP/Nokia Snake written as linked WML cards, served over a WAP gateway until the iPhone arrived in 2007. The grid, movement, food and growth rules become a pure game-step function.",

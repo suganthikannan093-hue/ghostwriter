@@ -1,4 +1,5 @@
 import type { Spec } from "./schema";
+import { contractFiles, renderPropertiesMd, type ContractStack } from "./contract";
 
 /** Requirement ids ("1.1", "1.2", "2.1", ...) that match the numbering in `requirementsMd`. */
 export function requirementIds(spec: Spec): ReadonlySet<string> {
@@ -18,11 +19,14 @@ export function requirementsMd(s: Spec): string {
 
 export function designMd(s: Spec): string {
   const d = s.design;
+  const contract = renderPropertiesMd(s.properties);
   return [
     `# Design Document: ${s.projectName}`, "", "## Overview", "", d.overview, "", "## Revival plan", "", s.revivalPlan, "",
     "## Architecture", "", d.architecture, "", "## Components and Interfaces", "",
     ...d.components.map((c) => `- **${c.name}** — ${c.responsibility}`), "",
-    "## Data Models", "", d.dataModel, "", "## Error Handling", "", d.errorHandling, "", "## Testing Strategy", "", d.testing, "",
+    "## Data Models", "", d.dataModel, "", "## Error Handling", "", d.errorHandling, "",
+    ...(contract ? [contract] : []),
+    "## Testing Strategy", "", d.testing, "",
   ].join("\n");
 }
 
@@ -33,6 +37,19 @@ export function tasksMd(s: Spec): string {
   ].filter((l, k, a) => l !== "" || k === a.length - 1).join("\n"));
   return ["# Implementation Plan", "", ...tasks].join("\n");
 }
+
+const PBT_STEERING = `---
+inclusion: fileMatch
+fileMatchPattern: "tests/**"
+---
+
+# Property-based tests
+
+- Every property in \`design.md\` ("Correctness Properties") has a test in \`tests/properties.test.ts\` (\`tests/test_properties.py\` for Python).
+- Link each property to the EARS requirement ids it validates, in a \`// Validates: Requirements x.y\` comment.
+- Use \`fc.assert\` with \`fc.property\` and the default run count. Do not call \`Math.random()\`; use fast-check arbitraries.
+- When behaviour changes, change the property first, then the code.
+`;
 
 const steer = (title: string, body: string) => `---\ninclusion: always\n---\n\n# ${title}\n\n${body}\n`;
 
@@ -45,6 +62,7 @@ export function kiroFiles(s: Spec): Record<string, string> {
     ".kiro/steering/product.md": steer("Product", s.steering.product),
     ".kiro/steering/tech.md": steer("Tech", s.steering.tech),
     ".kiro/steering/structure.md": steer("Structure", s.steering.structure),
+    ".kiro/steering/pbt.md": PBT_STEERING,
     ".kiro/hooks/spec-sync.json": JSON.stringify({
       version: "v1",
       hooks: [{
@@ -59,8 +77,8 @@ export function kiroFiles(s: Spec): Record<string, string> {
 }
 
 /** Every file that goes into the downloadable zip. */
-export function allFiles(s: Spec): Record<string, string> {
+export function allFiles(s: Spec, stack: ContractStack = "nextjs"): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of s.files) out[f.path] = f.content;
-  return { ...out, ...kiroFiles(s) };
+  return { ...out, ...kiroFiles(s), ...contractFiles(s, stack) }; // generated files win over model files
 }

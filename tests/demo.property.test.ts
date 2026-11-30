@@ -2,8 +2,13 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { demoSpec } from "@/lib/demo";
 import { ENTRY_BLUEPRINTS } from "@/lib/demo-entries";
-import { requirementIds } from "@/lib/markdown";
+import { allFiles, requirementIds } from "@/lib/markdown";
 import { SpecSchema } from "@/lib/schema";
+import { sanitize } from "@/lib/safe";
+import { REBORN } from "@/lib/reborn";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { GALLERY } from "@/lib/eras";
 import { galleryEntryArb, noGalleryMatch, stackArb } from "./arbitraries";
 
 describe("gallery demo specs", () => {
@@ -53,5 +58,75 @@ describe("gallery demo specs", () => {
         expect(JSON.stringify(spec)).not.toMatch(/clippy|myspace|google reader/i);
       }),
     );
+  });
+});
+
+const MARKER = "// --- proof properties (not shipped) ---\n";
+const testFileFor = (stack: string) => (stack === "python-fastapi" ? "tests/test_properties.py" : "tests/properties.test.ts");
+
+describe("gallery demo contracts", () => {
+  // REQ-1.2, 1.3, 1.4, 3.1, 3.2, 3.9, 6.4: For every gallery entry and stack, the demo spec carries 2 to 6 valid,
+  // unique properties that sanitize keeps unchanged, and allFiles contains the stack's test file.
+  it("P8: every gallery demo spec carries a valid contract", () => {
+    fc.assert(
+      fc.property(galleryEntryArb, stackArb, (entry, stack) => {
+        const spec = demoSpec({ text: entry.snippet, mode: "legacy", stack });
+        expect(() => SpecSchema.parse(spec)).not.toThrow();
+        expect(spec.properties.length).toBeGreaterThanOrEqual(2);
+        expect(spec.properties.length).toBeLessThanOrEqual(6);
+        expect(new Set(spec.properties.map((p) => p.id)).size).toBe(spec.properties.length);
+        const ids = requirementIds(spec);
+        for (const p of spec.properties) {
+          expect(p.requirements.length).toBeGreaterThan(0);
+          for (const r of p.requirements) expect(ids.has(r)).toBe(true);
+        }
+        expect(sanitize(spec).properties).toEqual(spec.properties);
+        const files = allFiles(spec, stack);
+        expect(files[testFileFor(stack)]).toContain(spec.properties[0].id.replace(/-/g, stack === "python-fastapi" ? "_" : "-"));
+        if (stack === "python-fastapi") {
+          expect(files["app/core.py"]).toBeTruthy();
+          expect(files["src/core.ts"]).toBeUndefined();
+        } else {
+          expect(files["src/core.ts"]).toBeTruthy();
+        }
+      }),
+    );
+  });
+
+  // REQ-1.2, 3.10: The generic fallback also carries a valid contract on every stack.
+  it("generic fallback carries a valid contract", () => {
+    fc.assert(
+      fc.property(stackArb, (stack) => {
+        const spec = demoSpec({ text: "plant swap app for neighbours, never finished", mode: "idea", stack });
+        expect(spec.properties).toHaveLength(2);
+        expect(sanitize(spec).properties).toEqual(spec.properties);
+        expect(allFiles(spec, stack)[testFileFor(stack)]).toBeTruthy();
+      }),
+    );
+  });
+
+  // REQ-6.1, 6.5: For every reference core, its property ids equal the demo spec's property ids, and the demo
+  // src/core.ts is byte-identical to the part of lib/reborn/<id>.ts above the marker line.
+  it("P12: demo contract and core stay in sync", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...Object.keys(REBORN)), stackArb.filter((s) => s !== "python-fastapi"), (id, stack) => {
+        const entry = GALLERY.find((e) => e.id === id)!;
+        const spec = demoSpec({ text: entry.snippet, mode: "legacy", stack });
+        expect(REBORN[id].properties.map((p) => p.id).sort()).toEqual(spec.properties.map((p) => p.id).sort());
+        const source = readFileSync(join(__dirname, "..", "lib", "reborn", `${id}.ts`), "utf8");
+        expect(source).toContain(MARKER);
+        expect(spec.files.find((f) => f.path === "src/core.ts")?.content).toBe(source.split(MARKER)[0]);
+      }),
+    );
+  });
+
+  // REQ-6.6: Reference cores stay pure: no app, react or node imports above the marker, only `import type` for fast-check.
+  it("reference cores import nothing at runtime", () => {
+    for (const id of Object.keys(REBORN)) {
+      const source = readFileSync(join(__dirname, "..", "lib", "reborn", `${id}.ts`), "utf8");
+      expect(source).not.toMatch(/from\s+["'](react|node:|@\/app|\.\.\/app)/);
+      expect(source).not.toMatch(/Math\.random|new Date|Date\.now/);
+      expect(source.split("\n").length).toBeLessThan(80);
+    }
   });
 });

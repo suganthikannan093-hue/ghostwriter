@@ -15,6 +15,7 @@ Return ONLY JSON matching the schema. Be concrete and concise.
 - tasks: 4-7 incremental coding tasks; requirements = ids like "1.1", "2.3".
 - steering: product/tech/structure as short markdown bullet lists.
 - files: a small but RUNNABLE starter (5-8 files): package/manifest, README.md, entry point, one core module, one test. Keep each file under 60 lines. No .kiro files, no secrets, no placeholders like "TODO implement".
+- properties: 3-5 correctness properties of the old artefact. id kebab-case; statement starts \"For any\" or \"For every\"; requirements = ids like \"1.1\"; arbitraries = comma-separated fast-check (hypothesis for Python) arbitraries; check = a function expression returning boolean. Use the starter's language.
 - slug: kebab-case.`;
 
 export function userPrompt(i: ResurrectInput): string {

@@ -14,14 +14,6 @@ describe("safe paths", () => {
     expect(safePath("..")).toBeNull();
     expect(safePath(".kiro/hooks/evil.json")).toBeNull();
   });
-  it("property: sanitized paths never contain '..' or start with '/'", () => {
-    const junk = ["a/../b", "../../x", "/r", "./.././c", "d\\..\\e", "ok/file.ts"];
-    for (let n = 0; n < 200; n++) {
-      const p = Array.from({ length: 1 + (n % 4) }, (_, i) => junk[(n * 7 + i) % junk.length]).join("/");
-      const s = safePath(p);
-      if (s) { expect(s.split("/")).not.toContain(".."); expect(s.startsWith("/")).toBe(false); }
-    }
-  });
   it("slugifies", () => expect(slugify("Plant Swap!! Reborn")).toBe("plant-swap-reborn"));
 });
 

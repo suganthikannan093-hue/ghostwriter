@@ -372,3 +372,18 @@ footer { margin-top:26px; color:var(--muted); font-size:12px; text-align:center;
   margin-bottom: 8px;
   opacity: 0.7;
 }
+
+/* Contract tab and Proof of Resurrection panel. Colours come from the default theme: --muted on --panel is above 4.5:1. */
+.contract-list { margin: 0 0 16px; padding-left: 20px; }
+.contract-list li { margin-bottom: 14px; }
+.contract-list h3 { font-size: 14px; margin: 0 0 4px; }
+.contract-list p { margin: 0 0 4px; font-size: 13px; }
+.reqlink { margin-right: 6px; padding: 1px 8px; font-size: 12px; }
+.proof { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #0e0c14; }
+.proof h3 { margin: 0 0 6px; font-size: 14px; }
+.proof ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.proof li { font: 12px/1.7 ui-monospace, Menlo, monospace; padding: 2px 0; overflow-wrap: anywhere; }
+.proof li code { color: var(--text); }
+.proof-ok span { color: var(--ecto); }
+.proof-bad span, .proof-err span { color: var(--danger); }
+.proof-verdict { margin: 10px 0 0; }

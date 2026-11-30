@@ -1,4 +1,6 @@
 import type { Spec } from "./schema";
+import { sanitizeProperties } from "./contract";
+import { requirementIds } from "./markdown";
 
 /** Normalise a model-supplied file path so the zip can never escape its root. */
 export function safePath(p: string): string | null {
@@ -13,7 +15,7 @@ export function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "resurrected-project";
 }
 
-/** Sanitise a parsed spec: safe paths, dedupe files, cap sizes, fix slug. */
+/** Sanitise a parsed spec: safe paths, dedupe files, cap sizes, fix slug, keep only valid properties. */
 export function sanitize(spec: Spec): Spec {
   const seen = new Set<string>();
   const files = [];
@@ -24,5 +26,6 @@ export function sanitize(spec: Spec): Spec {
     files.push({ path: p, content: f.content.slice(0, 20000) });
     if (files.length >= 25) break;
   }
-  return { ...spec, slug: slugify(spec.slug || spec.projectName), files };
+  const clean = { ...spec, slug: slugify(spec.slug || spec.projectName), files };
+  return { ...clean, properties: sanitizeProperties(spec.properties ?? [], requirementIds(clean)) };
 }
