@@ -90,3 +90,18 @@ Kiro hit the account's **monthly request limit** (`MONTHLY_REQUEST_COUNT`) after
 1. Restore Kiro capacity: confirm the 4,000 Kiroween credits show on app.kiro.dev/account/usage for **the same login the CLI uses** (Builder ID), or wait for the plan reset on **1 Dec 2026**. That leaves only 3 days before the 4 Dec deadline.
 2. Run the prepared spec prompt (`/workspace/kiro-prompts/r2-s12.txt`, recorded in session log 12), then implementation sessions with `ghostwriter-builder`.
 3. Record the video, including the Kiro IDE shots.
+
+## ROUND 3 scores (30 Nov 2026 IST, branch `kiroween-final`, after sessions 12–17)
+
+Approved scope only: fresh gallery (Parse, Yahoo Pipes, Pebble in; Clippy, MySpace, Google Reader out), Proof panel plus fast-check tests in every zip, AWS SAM starter validated with cfn-lint, new video script. Scored as harshly as before.
+
+| Criterion | Round 2 | Now | With video + Kiro IDE shots | Why |
+| --- | --- | --- | --- | --- |
+| Potential Impact | 4 | **5.5** | 5.5 | A real pain (platform sunsets lose behaviour) with a concrete answer: a contract, property tests in every zip, and an AWS path. Still no named users or testimonials, and the reference cores are small samples, not the user's own migrated code |
+| Technological Implementation | 6.5 | **8** | 8.5 | Spec mode → 37 tasks implemented by a custom agent with CLI hooks; MCP really called (40+ aws-docs calls via a sub-agent); a power activated; fileMatch/manual steering; real PBT including mutants; cfn-lint 8/8; a real bundling bug found by running the output. Missing: IDE hook footage, Kiro Crew/Web |
+| Design | 6.5 | **7** | 7 | The proof moment ("✓ 100 runs passed → Verified") is legible; new Web 2.0 and Pebble tombstones; Before/After shows the AWS map. Results are still text-heavy |
+| Innovation / Idea | 3.5 | **5.5** | 5.5 | Fresh picks (Parse and Pebble had 0 entries last year) and "behaviour survives the runtime" is distinct. The lane (resurrect legacy code) is still the most crowded in last year's gallery |
+| Presentation | 3.5 | **3.5** | 7 | Script and 25 s of footage are ready; the video itself is not recorded |
+| **Average** | **4.8** | **5.9** | **6.7** | Close to the 6.8 projection; Presentation is the single biggest lever left |
+
+**Remaining gaps:** the video (20% of the score and Best Demo), Kiro IDE shots (Specs panel, Start task, a save hook firing), no user evidence, and the push/redeploy so judges see the new build. GhostWriter stays substantially different from the owner's other entry (Hexproof, agent security in Frankenstein): no shared code, idea or category.

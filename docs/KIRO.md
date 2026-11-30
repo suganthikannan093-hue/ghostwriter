@@ -1,28 +1,28 @@
 # How GhostWriter was built with Kiro
 
-GhostWriter is a Kiroween 2026 **Resurrection** entry. It brings dead tech (GeoCities guestbooks, Winamp skins, Flash games, ICQ, WAP Snake…) back to life as a Kiro spec plus a runnable starter. It was built *with* Kiro, and its output is meant to be opened *in* Kiro.
+GhostWriter is a Kiroween 2026 **Resurrection** entry: **the afterlife of sunset platforms**. Paste the remains of a dead platform (Parse.com Cloud Code, Yahoo Pipes, a Pebble watchface, a GeoCities CGI, WAP Snake…) and get a Kiro spec, a behavioural contract enforced by property-based tests, and an optional AWS SAM starter. It was built *with* Kiro, and its output is meant to be opened *in* Kiro.
 
-Everything below is backed by files in this repo. Every Kiro session transcript is in [`docs/kiro-logs/`](kiro-logs/), scrubbed of emails and tokens.
+Everything below is backed by files in this repo. Every Kiro session transcript is in [`docs/kiro-logs/`](kiro-logs/), scrubbed of emails, home paths and tokens.
 
 ## At a glance
 
 | Kiro feature | What we did | Where |
 | --- | --- | --- |
-| **Spec-driven development** | 5 specs. Kiro authored and implemented 4 of them end to end: **dead-tech-gallery**, **period-tombstone**, **resurrection-polish** and spec-bundle-export. Every requirement uses EARS, every design has a mermaid diagram, and every task is linked to requirement ids and ticked `[x]` by Kiro | `.kiro/specs/*/` |
-| **Spec mode** | Kiro CLI `--v3 --mode spec` wrote the first two dead-tech specs | session 02 |
-| **Steering: always** | `product.md` (dead tech leads; demo mode must cover every gallery entry), `tech.md` (token budget, retries, no secrets) | `.kiro/steering/` |
-| **Steering: conditional (`fileMatch`)** | `structure.md` (app/lib/tests), `aws-target.md` (`lib/aws*.ts`: SAM rules with AWS doc citations) and `pbt.md` (`tests/**`: fast-check rules) | sessions 02 and 11 |
-| **Steering: manual** | `pitch.md`, the judge pitch. Pull it in with `#pitch` when writing copy | session 11 |
-| **Custom agents** | `ghostwriter-builder` implements tasks: scoped write paths, denied `.env*` reads, CLI hooks. `ghostwriter-reviewer` is a read-only reviewer; its one shell attempt was denied | `.kiro/agents/` |
-| **Agent hooks (IDE)** | 8 `PostFileSave` hooks: tests, lint, schema guard, README/spec sync, plus Kiro-written `era-guard`, `gallery-demo-parity` and `a11y-contrast-check` | `.kiro/hooks/`, [kiro-hooks.md](kiro-hooks.md) |
-| **Agent hooks (CLI)** | `postToolUse` runs Vitest after every write; `stop` runs a typecheck. Both were verified to execute | `ghostwriter-builder.json`, session 08 |
-| **Kiro powers** | Kiro installed the AWS-authored **`aws-sam`** power (`kiro-cli powers install aws-sam`, which bundles SAM MCP tools and CloudFormation steering) to prepare an AWS serverless starter | session 11 |
-| **MCP** | `fetch`, plus **AWS Documentation MCP** (`awslabs.aws-documentation-mcp-server`, no credentials) in the workspace config | `.kiro/settings/mcp.json` |
-| **Subagents, knowledge, code intelligence** | Kiro V3 listed `invoke_sub_agent`, `knowledge`, LSP/tree-sitter `code`, `web_fetch` and `createHook` as available. Session 11 used `web_fetch` to read AWS SAM and Lambda docs | session 11 |
-| **Todo lists** | Kiro created and worked through its own task lists while implementing specs | sessions 01 and 04 |
-| **Property-style tests** | No `..` in sanitised paths; for every gallery entry `detectEra(snippet) === entry.era`; 50 strings never throw | `tests/` |
+| **Spec-driven development** | **8 specs.** Kiro authored and implemented 7 end to end: dead-tech-gallery, period-tombstone, resurrection-polish, spec-bundle-export and, in round 3, **fresh-graveyard** (12 tasks), **proof-of-resurrection** (13 tasks) and **aws-afterlife** (12 tasks). EARS requirements, mermaid designs with a "Correctness Properties" section, tasks linked to requirement ids and ticked `[x]` by Kiro | `.kiro/specs/*/` |
+| **Spec mode** | Kiro CLI `--v3 --mode spec` wrote the first two dead-tech specs (session 02) and all three round-3 specs (session 12); a follow-up session revised them to the owner-approved scope (session 13) | sessions 02, 12, 13 |
+| **Steering: always** | `product.md` (sunset platforms lead; demo mode covers every gallery entry), `tech.md` (token budget, retries, no secrets) | `.kiro/steering/` |
+| **Steering: conditional (`fileMatch`)** | `structure.md` (app/lib/tests), `aws-target.md` (`lib/aws*.ts`: SAM rules with AWS doc citations), `pbt.md` (`tests/**`: fast-check rules: state the property, link an EARS id, no `Math.random`) | sessions 02, 11, 16 |
+| **Steering: manual** | `pitch.md`, the judge pitch, pulled in with `#pitch` | sessions 11, 12 |
+| **Custom agents** | `ghostwriter-builder` implemented every round-3 task (scoped write paths, denied `.env*` reads, CLI hooks). `ghostwriter-reviewer` is a read-only reviewer | `.kiro/agents/`, sessions 14–16 |
+| **Agent hooks (IDE)** | 10 `PostFileSave` hooks: tests, lint, schema guard, README/spec sync, `era-guard`, `gallery-demo-parity`, `a11y-contrast-check`, and new this round **`proof-parity`** (reference cores must still pass their properties and match the shipped `src/core.ts`) and **`cfn-lint-on-aws-save`** | `.kiro/hooks/`, [kiro-hooks.md](kiro-hooks.md), session 17 |
+| **Agent hooks (CLI)** | `postToolUse` ran Vitest after every write and `stop` ran a typecheck in every builder session | `ghostwriter-builder.json`, sessions 08, 14–16 |
+| **MCP** | The **AWS Documentation MCP server** was really called this round: a Kiro sub-agent made 40+ `aws-docs` calls (`search_documentation`, `read_documentation`, `read_sections`, `search_table`) before the SAM design was written. `fetch` is also configured | `.kiro/settings/mcp.json`, session 12, `aws-afterlife/design.md` research log |
+| **Kiro powers** | The AWS **`aws-sam`** power (installed by Kiro in session 11) was activated in session 12; its CloudFormation steering guide set the template baseline (SSE, point-in-time recovery, tracing, SAM policy templates, pay-per-request). It listed no callable tools | sessions 11, 12 |
+| **Sub-agents** | `invoke_sub_agent` (`general-task-execution`) did the AWS research for the aws-afterlife spec | session 12 |
+| **Property-based testing** | Real `fast-check` properties in GhostWriter's own suite (sanitiser, eras, schema, contract, reference cores **and deliberately broken mutants**, proof runner, AWS templates) and in **every generated zip** (`hypothesis` for Python) | `tests/*.property.test.ts`, `lib/reborn/` |
+| **Todo lists / resume** | Kiro tracked spec tasks in its own lists; throttled sessions were resumed by id | sessions 04, 05, 07 |
 
-## The loop we actually ran (kiro-cli 2.37.1, all on 23 Nov 2026 IST except session 01)
+## The loop we actually ran (kiro-cli 2.37.1; sessions 02–12a on 23 Nov 2026 IST, 12–17 on 30 Nov 2026 IST)
 
 | # | Session | Agent / mode | Result | Commit |
 | --- | --- | --- | --- | --- |
@@ -37,41 +37,53 @@ Everything below is backed by files in this repo. Every Kiro session transcript 
 | 09 | Smoke-test fix (**vibe**) | builder | "plant **swap**" matched `wap`; word-boundary keywords | `8add053`\* |
 | 10 | Mobile badge (**vibe**) | builder | Header badge no longer wraps at 390 px | `8add053`\* |
 | 11 | Round-2 tooling | V3 | Listed capabilities; installed the `aws-sam` power; researched SAM and Lambda in AWS docs; wrote `aws-target.md`, `pbt.md` and `pitch.md` steering | `cd6e116` |
-| 12 | Round-2 spec authoring | V3 spec mode | **Stopped: monthly request limit reached** (see below) | none |
+| 12a | Round-2 spec authoring | V3 spec mode | **Stopped: monthly request limit reached** on the old Builder ID login (log `session-12a-…`) | none |
+| 12 | Round-3 spec authoring (Google login, kiroween-26 credits) | **V3 spec mode** + sub-agent + **aws-docs MCP** + **aws-sam power** | `fresh-graveyard`, `proof-of-resurrection`, `aws-afterlife` (requirements, design, tasks) | `09a838d` |
+| 13 | Spec revision to the approved scope | V3 | 8-card gallery (Parse, Pipes, Pebble in; Clippy, MySpace, Google Reader out), tagline, cfn-lint-only validation | `3efa815` |
+| 14 | Implement fresh-graveyard | **builder** | 8-card Platform Graveyard, `web-2.0` and `wearable` tombstones, tailored blueprints, first fast-check properties; 12/12 tasks; 159 tests | `079de30` |
+| 15 | Implement proof-of-resurrection | **builder** | `Spec.properties`, `lib/reborn/*` cores, 🧪 Contract tab, in-browser Proof panel, properties test in every zip; 13/13 tasks; 195 tests | `8184e98`, `208ced1` |
+| 16 | Implement aws-afterlife | **builder** | `aws-sam` stack, `lib/aws.ts` afterlife map, `npm run lint:cfn` (8/8); found and fixed an esbuild/AWS SDK bundling defect; 12/12 tasks; 215 tests | `d40bc72` |
+| 17 | Data fix + hooks (**vibe**) | V3 | ICQ card year matches its copy (died 2024); hooks cover new files; `proof-parity` and `cfn-lint-on-aws-save` hooks | `d7f692f` |
 
 \* A machine restore lost the original commits for sessions 09 and 10. Kiro's edits were re-applied **verbatim**: from the Kiro session record for session 09, and from Kiro's own diff for session 10. The rest of session 09's edits (extra negative tests, generic era in idea mode, spec task 14) were not recoverable and were not rewritten by hand.
 
 ## Spec vs vibe, honestly
 - **Spec:** every headline Resurrection feature (gallery, period tombstones, Before/After, era accuracy and accessibility) went requirements → design → tasks first, then task-by-task implementation. The reviewer agent's findings became a spec (`resurrection-polish`) rather than ad-hoc patches. That made the fixes traceable: for example, "the gallery's era SHALL be authoritative" is criterion 1.3.
 - **Vibe (labelled):** sessions 08–10 were short direct prompts from smoke-test screenshots, with no spec. They were the quickest way to fix a one-line bug, but nothing tied them to a requirement. Session 09's one-off fix was even lost in a restore and only partly recovered, which is a small argument for specs.
-- **Human role:** the operator wrote the prompts, ran the headless smoke tests and screenshots, and committed. Kiro wrote the specs, steering, hooks, agent config and the feature code.
+- **Vibe (round 3):** session 17 fixed a year/copy mismatch spotted in a smoke screenshot. Small and quick, but it had to touch three specs to keep them true, which is the trade-off.
+- **Human role:** the operator wrote the prompts, ran the headless smoke tests and screenshots, wrote the submission docs and committed. Kiro wrote the specs, steering, hooks and the feature code. The operator widened the builder agent's write paths (package.json, scripts/, steering) before session 14.
 
 ## Hooks: what runs where (verified)
 - **IDE `PostFileSave` hooks** fire only in **Kiro IDE**. They were not exercised from the CLI; the video's Kiro IDE shots will show them.
 - **CLI agent hooks:** a probe agent with marker-file commands showed that `postToolUse` and `stop` **execute** in `kiro-cli chat --no-interactive`. `agentSpawn` **did not run** in non-interactive mode. Evidence is in session 08's log.
 
-## Planned but blocked by the Kiro limit (round 2)
-The round-2 review ([submission/winnability.md](submission/winnability.md)) chose three specs: **proof-of-resurrection** (a behavioural contract as fast-check property tests, run live in the browser), **aws-afterlife** (an AWS SAM starter: Lambda, DynamoDB and HTTP API) and **fresh-graveyard** (Parse.com, Yahoo Pipes and Pebble replace the crowded Clippy, MySpace and Google Reader). Session 11 prepared the tooling for them: steering, the power and MCP. Session 12 failed with:
+## Round 2 stop and round 3 restart
+Round 2 (23 Nov) stopped when the old Builder ID login hit `MONTHLY_REQUEST_COUNT` (session 12a log). The Kiroween bonus credits sat on a *Google* login for the same email, which Kiro treats as a separate identity. After re-signing the CLI in with Google, round 3 (30 Nov) ran the planned specs end to end (sessions 12–17).
 
-```
-ServiceQuotaExceededException ... "reason":"MONTHLY_REQUEST_COUNT"
-You've reached your monthly usage limit. Please return next month to continue building.
-```
+## Credits (ledger)
+- Round 1–2, KIRO FREE plan on the old login: 50.00 of 50 used by session 11, then refused.
+- Round 3, `kiroween-26` bonus pool (4,000 credits, expires 31 Dec 2026), `kiro-cli /usage` readings on 30 Nov 2026 IST:
 
-The `aws-docs` MCP server is configured (its package installs via `uvx`), but Kiro had not called it before the limit hit. In session 11 Kiro's attempt to edit `mcp.json` was blocked by a workspace safety rule, so it used `web_fetch` on docs.aws.amazon.com instead, and the operator then added the server with `kiro-cli mcp add`.
+| When | Pool used | Delta |
+| --- | --- | --- |
+| Before session 12 (07:06) | 71.57 | |
+| After 12 (spec authoring) | 141.47 | +69.90 |
+| After 13 (spec revision) | 164.99 | +23.52 |
+| After 14 (fresh-graveyard) | 205.72 | +40.73 |
+| After 15 (proof-of-resurrection) | 284.00 | +78.28 |
+| After 16 (aws-afterlife) | 358.58 | +74.58 |
+| After 17 (vibe + hooks) | 377.39 | +18.81 |
 
-## Credits
-`kiro-cli /usage` (KIRO FREE, resets 1 Dec 2026): 5.52 credits before 23 Nov, 48.87 after round 1, and **50.00 of 50** after session 11. The separately redeemed Kiroween bonus credits were not visible to, or applied to, this CLI login. The next request was refused with `MONTHLY_REQUEST_COUNT`.
+The pool is shared with the owner's other Kiroween entry, whose Kiro sessions ran at the same time, so each delta is an **upper bound** for GhostWriter. Round 3 total: **at most 305.82 credits** (budget 600).
 
-## Verification
-`npm test` (124 tests), `npm run typecheck`, `npm run lint` and `npm run build` all pass. Headless-Chrome smoke test in offline demo mode:
-- All 8 gallery cards resurrect with the correct era class.
-- Keyboard activation moves focus to the textarea.
-- The zip download works, and arrow keys move between tabs.
-- The "plant swap app" idea gets the generic tombstone.
-- There are no console errors.
+## Verification (30 Nov 2026)
+`npm test` (**215 tests**, 13 files), `npm run typecheck`, `npm run lint`, `npm run lint:cfn` (8 of 8 templates) and `npm run build` all pass. Headless-Chrome smoke test in offline demo mode ([`video-assets/smoke.mjs`](video-assets/smoke.mjs), results in [`video-assets/smoke-results.txt`](video-assets/smoke-results.txt)): **25/25 checks pass**:
+- 8 cards, Parse first, no Clippy/MySpace/Google Reader; each resurrects with the right era class (`web-2-0`, `wearable`, `90s-web`, `early-2000s`, `flash`, `wap`).
+- ▶ Run proof turns all 3 properties green for Parse, Yahoo Pipes, Pebble and WAP Snake; the other four show "Contract only, not run".
+- The `aws-sam` stack yields `template.yaml`, `src/handler.ts` and `tests/properties.test.ts`; Before/After shows the AWS afterlife table.
+- An abandoned idea gets the generic tombstone; the header badge does not wrap at 390 px; no console errors.
 
-Screenshots: `docs/10-*.png` to `docs/14-*.png` and `docs/tomb-*.png`.
+Screenshots and a 25 s screen capture are in [`video-assets/`](video-assets/).
 
 ## Proof of resurrection: what ran
 - `tests/starter.run.test.ts` unpacks the `node-cli` zip of each of the 8 gallery cards into a temp directory, links the repo's `node_modules` (no network) and runs `vitest run` there, so the generated `tests/properties.test.ts` and the starter's own tests execute (about 0.5 s per card, 8 of 8 pass).
