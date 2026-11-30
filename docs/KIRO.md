@@ -72,3 +72,8 @@ The `aws-docs` MCP server is configured (its package installs via `uvx`), but Ki
 - There are no console errors.
 
 Screenshots: `docs/10-*.png` to `docs/14-*.png` and `docs/tomb-*.png`.
+
+## Proof of resurrection: what ran
+- `tests/starter.run.test.ts` unpacks the `node-cli` zip of each of the 8 gallery cards into a temp directory, links the repo's `node_modules` (no network) and runs `vitest run` there, so the generated `tests/properties.test.ts` and the starter's own tests execute (about 0.5 s per card, 8 of 8 pass).
+- The 9 Python zips (8 cards and the generic fallback) were run once by hand with `pytest` and `hypothesis` in a throwaway virtualenv: all pass. That check is not part of `npm test`.
+- Headless Chrome against `npm start` in demo mode: the Parse card shows `✓ 100 runs passed` on all 3 rows and "Verified against the reference core"; the GeoCities card shows "Contract only, not run" and no run button. A broken-core run was covered by unit tests (`tests/proof.property.test.ts`, `tests/reborn.property.test.ts` mutants), not by hand in the browser.

@@ -2,7 +2,7 @@
 inclusion: manual
 ---
 
-> Status (30 Nov 2026): the `fresh-graveyard` spec has shipped (8 platform-sunset cards, `web-2.0` and `wearable` tombstones, tailored offline demo for every card). The `proof-of-resurrection` (property-based behavioural contract) and `aws-afterlife` (SAM starter) specs are **not implemented yet**; this file describes their target.
+> Status (30 Nov 2026): the `fresh-graveyard` spec (8 platform-sunset cards, `web-2.0` and `wearable` tombstones, tailored offline demo for every card) and the `proof-of-resurrection` spec (a `properties` contract in every spec, `tests/properties.test.ts` or `tests/test_properties.py` in every zip, a 🧪 Contract tab and a browser Proof panel for 4 reference cores) have shipped. The `aws-afterlife` spec (SAM starter) is **not implemented yet**; this file describes its target.
 
 # GhostWriter — Judge Pitch
 

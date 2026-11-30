@@ -30,11 +30,19 @@ No key? GhostWriter runs in **DEMO MODE** (badge in the header): a deterministic
 
 | Command | What |
 | --- | --- |
-| `npm test` | Vitest: 124 tests (sanitiser, renderers, bundle, rate limit, gallery/era accuracy, property-style tests) |
+| `npm test` | Vitest: unit and `fast-check` property tests (sanitiser, renderers, contract, reference cores and mutants, proof runner, gallery/era accuracy, generated starters) |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit` |
 | `npm run build && npm start` | production on port 3300 |
 
 Env: `OPENAI_API_KEY` (optional), `OPENAI_MODEL` (default `gpt-4o-mini`), `GHOSTWRITER_MODE=demo` (force demo). Live AI calls are rate-limited per visitor (`lib/ratelimit.ts`: 8 per 10 min, 4 concurrent; tune with `GHOSTWRITER_RATE_LIMIT`, `GHOSTWRITER_RATE_WINDOW_MS`, `GHOSTWRITER_MAX_CONCURRENT`); demo mode is not limited.
+
+## Behavioural contract
+
+- Every spec carries `properties`: correctness properties tied to EARS requirement ids, rendered as `## Correctness Properties` in `design.md`.
+- Every zip contains `tests/properties.test.ts` (`fast-check`) or, for Python, `tests/test_properties.py` (`hypothesis`); with no valid property it is a placeholder with one skipped test.
+- The **🧪 Contract** tab lists them. For Parse, Yahoo Pipes, Pebble and WAP Snake, **▶ Run proof** loads `fast-check` in the browser and runs the properties against the reference core in `lib/reborn/` (100 runs, seed 42).
+- The panel says "Verified against the reference core" only when every property ran and passed; the other four cards are "Contract only, not run".
+- Honesty boundary: the browser runs only committed reference cores, never model-written code. Generated tests are text that you run yourself; the Python (hypothesis) output is checked locally, not in CI.
 
 ## Architecture
 

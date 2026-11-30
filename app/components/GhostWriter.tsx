@@ -85,10 +85,13 @@ function ContractPanel({ spec, source, match, onRequirement }: {
             <p>{p.statement}</p>
             <p className="muted">
               Validates:{" "}
-              {p.requirements.map((r) => (
-                <button key={r} className="reqlink" onClick={onRequirement} aria-label={`Requirement ${r}, open requirements.md`}>
-                  {r}
-                </button>
+              {p.requirements.map((r, i) => (
+                <span key={r}>
+                  {i > 0 && ", "}
+                  <button className="reqlink" onClick={onRequirement} aria-label={`Requirement ${r}, open requirements.md`}>
+                    {r}
+                  </button>
+                </span>
               ))}
             </p>
           </li>
