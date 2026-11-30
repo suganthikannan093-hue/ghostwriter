@@ -55,7 +55,8 @@
         "package.json",
         "package-lock.json",
         "scripts/**",
-        ".kiro/steering/**"
+        ".kiro/steering/**",
+        "README.md"
       ],
       "deniedPaths": [
         ".env",
@@ -111,7 +112,8 @@
           "package.json",
           "package-lock.json",
           "scripts/**",
-          ".kiro/steering/**"
+          ".kiro/steering/**",
+          "README.md"
         ],
         "effect": "allow"
       },

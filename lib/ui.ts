@@ -16,3 +16,17 @@ export function canCopy(tab: Tab): boolean {
 export function loadedHint(name: string): string {
   return `Loaded ${name}. Press ⚡ Resurrect.`;
 }
+
+/** Offline demo is the default for every visitor; live mode is opt-in. */
+export const DEFAULT_FORCE_DEMO = true;
+
+/** True when the request will be offline: box ticked, or the server has no key. */
+export function isDemoActive(forceDemo: boolean, serverDemo: boolean | null): boolean {
+  return forceDemo || serverDemo === true;
+}
+
+/** Header badge text; hints that live is available only when the server has a key and the box is ticked. */
+export function badgeText(forceDemo: boolean, serverDemo: boolean): string {
+  if (!isDemoActive(forceDemo, serverDemo)) return "LIVE · OpenAI gpt-4o-mini";
+  return serverDemo === false ? "DEMO MODE · offline, no AI (live available)" : "DEMO MODE · offline, no AI";
+}

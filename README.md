@@ -30,7 +30,7 @@ cp .env.example .env.local     # optional: add OPENAI_API_KEY
 npm run dev                    # http://localhost:3300
 ```
 
-No key? GhostWriter runs in **DEMO MODE** (badge in the header): a deterministic offline resurrection so judges can try every screen. With a key, there is also a "Use offline demo mode" checkbox.
+**Demo mode is the default** for every visitor (badge in the header): a deterministic offline resurrection, no API call, so judges can try every screen. Live AI is opt-in: with a key on the server, untick "Use offline demo mode (no API call)" and the badge changes to LIVE. Without a key, demo mode is the only mode.
 
 | Command | What |
 | --- | --- |
@@ -77,7 +77,7 @@ flowchart LR
 
 ## How Kiro was used
 
-Full write-up: **[docs/KIRO.md](docs/KIRO.md)**. Session transcripts: [docs/kiro-logs/](docs/kiro-logs/) (20 logs). Hook reference: [docs/kiro-hooks.md](docs/kiro-hooks.md).
+Full write-up: **[docs/KIRO.md](docs/KIRO.md)**. Session transcripts: [docs/kiro-logs/](docs/kiro-logs/) (21 logs). Hook reference: [docs/kiro-hooks.md](docs/kiro-hooks.md).
 
 | Kiro feature | File(s) | What it did here |
 | --- | --- | --- |

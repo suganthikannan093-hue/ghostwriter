@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { defaultTab, canCopy, loadedHint, type Tab } from "@/lib/ui";
+import { defaultTab, canCopy, loadedHint, DEFAULT_FORCE_DEMO, badgeText, isDemoActive, type Tab } from "@/lib/ui";
 import { REBORN } from "@/lib/reborn";
 import { galleryEntryArb } from "./arbitraries";
 
@@ -31,6 +31,25 @@ describe("result UI helpers", () => {
     fc.assert(
       fc.property(fc.string(), (n) => {
         expect(loadedHint(n)).toBe(`Loaded ${n}. Press ⚡ Resurrect.`);
+      }),
+    );
+  });
+});
+
+describe("offline demo default", () => {
+  // REQ-D1: The offline demo is ticked by default for every visitor.
+  it("DEFAULT_FORCE_DEMO is true", () => {
+    expect(DEFAULT_FORCE_DEMO).toBe(true);
+  });
+
+  // REQ-D2: For any checkbox state and server state, the badge says LIVE only when the box is unticked and the server has a key.
+  it("badge is honest", () => {
+    fc.assert(
+      fc.property(fc.boolean(), fc.boolean(), (force, serverDemo) => {
+        const t = badgeText(force, serverDemo);
+        expect(t.startsWith("LIVE")).toBe(!force && !serverDemo);
+        expect(t.includes("(live available)")).toBe(force && !serverDemo);
+        expect(isDemoActive(force, serverDemo)).toBe(!t.startsWith("LIVE"));
       }),
     );
   });

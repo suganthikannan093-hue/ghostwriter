@@ -14,7 +14,7 @@
 Platforms die on someone else's schedule. Parse.com announced its shutdown in January 2016 and gave thousands of apps a year to move. Yahoo Pipes closed in 2015. Pebble stopped making watches in 2016. What a migration loses is rarely the code; it is the *behaviour*: the beforeSave rule that rejected a bad score, the pipe that filtered and sorted a feed. Kiro's spec-driven workflow is the right afterlife: requirements and properties outlive runtimes.
 
 ## Who it's for
-Teams facing a platform shutdown or forced migration (a BaaS like Parse, a mashup service like Yahoo Pipes, a device SDK like Pebble's), and maintainers inheriting dead code. They get the old behaviour as requirements and executable properties before they rewrite. Judges can try every card offline with no login or key (tick "Use offline demo mode").
+Teams facing a platform shutdown or forced migration (a BaaS like Parse, a mashup service like Yahoo Pipes, a device SDK like Pebble's), and maintainers inheriting dead code. They get the old behaviour as requirements and executable properties before they rewrite. Judges can try every card offline with no login or key: offline demo mode is the default, and live AI mode is opt-in.
 
 ## What it does
 - **Platform Graveyard:** 8 tombstones (Parse.com Cloud Code first, then Yahoo Pipes, Pebble, GeoCities, Winamp, Flash, ICQ and WAP Snake), each with born–died years, cause of death and an authentic snippet. Or paste your own dead code or notes.
@@ -23,10 +23,10 @@ Teams facing a platform shutdown or forced migration (a BaaS like Parse, a mashu
 - **Proof of Resurrection:** for Parse, Yahoo Pipes, Pebble and WAP Snake, **▶ Run proof** runs the properties in the browser against a pure reference core: `✓ 100 runs passed`, or the shrunk counterexample. It says "verified" only for properties that really ran.
 - **AWS afterlife:** an optional **AWS SAM** starter (Lambda + DynamoDB + HTTP API, an EventBridge schedule when the dead tech had a cron job), with a component map such as "Parse beforeSave → Lambda, Parse class → DynamoDB, background job → EventBridge Scheduler". Validated locally with cfn-lint. No AWS account, nothing deployed.
 - **Period tombstones** (Web 2.0 gloss, Pebble e-paper, 90s web, 2000s aqua, Flash neon, Nokia LCD) and a **Before / After** view.
-- **Offline demo mode:** no login or key, a tailored result for every card. Live mode uses gpt-4o-mini with a strict JSON schema, rate limits and path sanitising.
+- **Offline demo mode by default:** no login or key, a tailored result for every card; live AI mode is opt-in. Live mode uses gpt-4o-mini with a strict JSON schema, rate limits and path sanitising.
 
 ## How we built it
-Next.js 15, React 19, strict TypeScript, zod, JSZip, fast-check and Vitest (**218 tests**). `npm run lint:cfn` checks the SAM template of every card (8/8). A headless-Chrome smoke test (25/25 checks) drives every card, every proof and the SAM stack.
+Next.js 15, React 19, strict TypeScript, zod, JSZip, fast-check and Vitest (**220 tests**). `npm run lint:cfn` checks the SAM template of every card (8/8). A headless-Chrome smoke test (25/25 checks) drives every card, every proof and the SAM stack.
 
 ## How we used Kiro, feature by feature
 

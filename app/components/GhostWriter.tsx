@@ -8,7 +8,7 @@ import { bundleMd } from "@/lib/bundle";
 import GalleryGrid from "./GalleryGrid";
 import ProofPanel from "./ProofPanel";
 import { eraClass, resolveEra, type Era, type GalleryEntry } from "@/lib/eras";
-import { canCopy, defaultTab, loadedHint, type Tab } from "@/lib/ui";
+import { canCopy, defaultTab, loadedHint, DEFAULT_FORCE_DEMO, badgeText, isDemoActive, type Tab } from "@/lib/ui";
 
 // Remaining quick-load sample: the gallery covers the dead platforms,
 // so only the abandoned-idea sample stays here.
@@ -137,7 +137,7 @@ export default function GhostWriter() {
   const [resultStack, setResultStack] = useState<Stack>("nextjs");
   const [runId, setRunId] = useState(0);
   const [serverDemo, setServerDemo] = useState<boolean | null>(null);
-  const [forceDemo, setForceDemo] = useState(false);
+  const [forceDemo, setForceDemo] = useState(DEFAULT_FORCE_DEMO);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [res, setRes] = useState<ResurrectResponse | null>(null);
@@ -272,7 +272,7 @@ export default function GhostWriter() {
     buttons?.[next]?.focus();
   }
 
-  const demoActive = forceDemo || serverDemo;
+  const demoActive = isDemoActive(forceDemo, serverDemo);
   const doc = res
     ? tab === "requirements"
       ? requirementsMd(res.spec)
@@ -297,7 +297,7 @@ export default function GhostWriter() {
         </div>
         {serverDemo !== null && (
           <span className={`badge ${demoActive ? "demo" : "live"}`}>
-            {demoActive ? "DEMO MODE · offline, no AI" : "LIVE · OpenAI gpt-4o-mini"}
+            {badgeText(forceDemo, serverDemo)}
           </span>
         )}
       </header>
