@@ -18,7 +18,7 @@ export default function GalleryGrid({ onSelect }: GalleryGridProps) {
       <h2 className="gallery-heading">
         <span aria-hidden="true">🪦</span> Platform Graveyard
       </h2>
-      <p className="gallery-sub">Click a card to load the remains of a shut-down platform.</p>
+      <p className="gallery-sub">Click a card, then press ⚡ Resurrect.</p>
       <div className="gallery-grid">
         {GALLERY.map((entry) => (
           <div

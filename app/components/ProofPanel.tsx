@@ -54,6 +54,10 @@ export default function ProofPanel({ entry, specSource }: ProofPanelProps) {
         Behaviour survives the runtime. The list above came from {source}; this panel runs the reference core for {entry.name} with fast-check
         (100 runs, seed 42).
       </p>
+      <p className="muted">Runs GhostWriter&apos;s reference implementation of this platform, not the code you pasted.</p>
+      {specSource === "openai" && (
+        <p className="muted">The property list above was written by the model and may differ from the properties run here.</p>
+      )}
       <button onClick={run} disabled={running}>▶ Run proof</button>
       <div role="status" aria-live="polite" aria-busy={running} className="proof-results">
         <ul>

@@ -22,6 +22,18 @@ Everything below is backed by files in this repo. Every Kiro session transcript 
 | **Property-based testing** | Real `fast-check` properties in GhostWriter's own suite (sanitiser, eras, schema, contract, reference cores **and deliberately broken mutants**, proof runner, AWS templates) and in **every generated zip** (`hypothesis` for Python) | `tests/*.property.test.ts`, `lib/reborn/` |
 | **Todo lists / resume** | Kiro tracked spec tasks in its own lists; throttled sessions were resumed by id | sessions 04, 05, 07 |
 
+## The judges' questions, answered directly
+The Kiroween rules ask for "next-level understanding" of these Kiro features. Short answers, each backed by a file or a session log.
+
+- **Kiro IDE, CLI, Web, Crew: how did they differ?** Everything in this repo was built with **Kiro CLI** (`kiro-cli` 2.37.1), headless: `--v3 --mode spec` for specs, `--agent <name>` for custom agents, `--resume` after throttles. The CLI made every session scriptable and loggable (20 transcripts), but it cannot show the Specs panel, "Start task" or fire IDE save hooks; the video's **Kiro IDE** shots cover that. Kiro Web and Kiro Crew were not used.
+- **Custom agents?** Two, in `.kiro/agents/`. `ghostwriter-builder` has scoped write paths, denied `.env*` reads, a `postToolUse` hook that runs Vitest after every write and a `stop` hook that typechecks; it implemented all 37 round-3 tasks. `ghostwriter-reviewer` is read-only; its review (session 06) became the `resurrection-polish` spec, and session 18 re-ran it as a judge-style review.
+- **Agent hooks: which workflows?** CLI: test-after-write and typecheck-on-stop kept the suite green from 124 to 215 tests through three large implementation sessions. IDE (10 `PostFileSave` hooks): schema guard, era guard, gallery/demo parity, a11y contrast, `proof-parity` (a reference core must still pass its properties and match the shipped `src/core.ts`) and `cfn-lint-on-aws-save`.
+- **Spec-driven vs vibe coding?** Each headline feature went requirements (EARS) → design (with a Correctness Properties section) → tasks linked to requirement ids, and the agent ticked tasks one by one. Specs made cross-cutting changes safe: the round-3 specs were revised in one session (13) when the owner narrowed the scope, before any code existed. Vibe sessions (08–10, 17) were faster for one-line fixes but left no requirement trail; the session-09 vibe fix was even lost in a restore.
+- **Steering: what made the biggest difference?** Conditional `fileMatch` steering. `pbt.md` loads only for `tests/**` (state the property in words, link an EARS id, no `Math.random`), and `aws-target.md` only for `lib/aws*.ts` (no account ids, no hard-coded region, least-privilege policies). The rules show up exactly where code is written, without bloating every prompt. `pitch.md` is manual (`#pitch`) for copy only.
+- **MCP: what did it enable?** The AWS Documentation MCP server let a Kiro sub-agent read the SAM and CloudFormation reference (40+ `aws-docs` calls) before the `aws-afterlife` design was written, so resource property names in the generated `template.yaml` came from the docs, not memory. cfn-lint then passed 8 of 8 templates.
+- **Property-based testing: did it catch issues unit tests missed?** Yes, three. (1) The proof itself is tested against deliberately broken "mutant" cores; a broken Snake core slipped past 100 random runs about 27% of the time, so the mutant check was raised to 500 runs (0 of 200 seeds missed). (2) On the larger 8×6 Snake grid random moves rarely reached food, so the property grid was shrunk to 5×3 to make the property meaningful. (3) Running the generated starters' property tests under strict `tsc` exposed untyped variables in two generated tests. PBT is enabled for every gallery entry's behavioural contract and for GhostWriter's own sanitiser, era detection, schema, contract and AWS template generation.
+- **Kiro powers?** The AWS-authored `aws-sam` power, installed by Kiro (session 11) and activated in session 12. Its CloudFormation steering supplied the template baseline (SSE, point-in-time recovery, tracing, SAM policy templates, pay-per-request). It exposed no callable tools in this setup, which we report honestly.
+
 ## The loop we actually ran (kiro-cli 2.37.1; sessions 02–12a on 23 Nov 2026 IST, 12–17 on 30 Nov 2026 IST)
 
 | # | Session | Agent / mode | Result | Commit |
@@ -44,6 +56,8 @@ Everything below is backed by files in this repo. Every Kiro session transcript 
 | 15 | Implement proof-of-resurrection | **builder** | `Spec.properties`, `lib/reborn/*` cores, 🧪 Contract tab, in-browser Proof panel, properties test in every zip; 13/13 tasks; 195 tests | `8184e98`, `208ced1` |
 | 16 | Implement aws-afterlife | **builder** | `aws-sam` stack, `lib/aws.ts` afterlife map, `npm run lint:cfn` (8/8); found and fixed an esbuild/AWS SDK bundling defect; 12/12 tasks; 215 tests | `d40bc72` |
 | 17 | Data fix + hooks (**vibe**) | V3 | ICQ card year matches its copy (died 2024); hooks cover new files; `proof-parity` and `cfn-lint-on-aws-save` hooks | `d7f692f` |
+| 18 | Judge-style review | **reviewer** (read-only) | P1–P3 checklist against the five judging criteria: proof hidden behind a tab, unclear next step after a card click, overclaims in the docs, ARIA gaps ([reviews/round3-judge-review.md](reviews/round3-judge-review.md)) | see 19 |
+| 19 | Fix the review | **builder** | Contract tab opens first when a proof exists, card-click hint, honest "reference implementation, not your code" line, ARIA tabpanel, copy button only where it works; 218 tests | see git log |
 
 \* A machine restore lost the original commits for sessions 09 and 10. Kiro's edits were re-applied **verbatim**: from the Kiro session record for session 09, and from Kiro's own diff for session 10. The rest of session 09's edits (extra negative tests, generic era in idea mode, spec task 14) were not recoverable and were not rewritten by hand.
 
@@ -73,11 +87,13 @@ Round 2 (23 Nov) stopped when the old Builder ID login hit `MONTHLY_REQUEST_COUN
 | After 15 (proof-of-resurrection) | 284.00 | +78.28 |
 | After 16 (aws-afterlife) | 358.58 | +74.58 |
 | After 17 (vibe + hooks) | 377.39 | +18.81 |
+| Before 18 (15:20) | 386.98 | (other entry's sessions) |
+| After 18 + 19 (review + fixes) | 435.30 | +48.32 |
 
-The pool is shared with the owner's other Kiroween entry, whose Kiro sessions ran at the same time, so each delta is an **upper bound** for GhostWriter. Round 3 total: **at most 305.82 credits** (budget 600).
+The pool is shared with the owner's other Kiroween entry, whose Kiro sessions ran at the same time, so each delta is an **upper bound** for GhostWriter. Round 3 total: **at most 363.73 credits** (71.57 → 435.30; budget 600).
 
 ## Verification (30 Nov 2026)
-`npm test` (**215 tests**, 13 files), `npm run typecheck`, `npm run lint`, `npm run lint:cfn` (8 of 8 templates) and `npm run build` all pass. Headless-Chrome smoke test in offline demo mode ([`video-assets/smoke.mjs`](video-assets/smoke.mjs), results in [`video-assets/smoke-results.txt`](video-assets/smoke-results.txt)): **25/25 checks pass**:
+`npm test` (**218 tests**), `npm run typecheck`, `npm run lint`, `npm run lint:cfn` (8 of 8 templates) and `npm run build` all pass. Headless-Chrome smoke test in offline demo mode ([`video-assets/smoke.mjs`](video-assets/smoke.mjs), results in [`video-assets/smoke-results.txt`](video-assets/smoke-results.txt)): **25/25 checks pass**:
 - 8 cards, Parse first, no Clippy/MySpace/Google Reader; each resurrects with the right era class (`web-2-0`, `wearable`, `90s-web`, `early-2000s`, `flash`, `wap`).
 - ▶ Run proof turns all 3 properties green for Parse, Yahoo Pipes, Pebble and WAP Snake; the other four show "Contract only, not run".
 - The `aws-sam` stack yields `template.yaml`, `src/handler.ts` and `tests/properties.test.ts`; Before/After shows the AWS afterlife table.

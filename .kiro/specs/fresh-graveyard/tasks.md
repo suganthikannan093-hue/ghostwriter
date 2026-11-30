@@ -65,7 +65,7 @@ Cross-spec order: `fresh-graveyard` (this spec, tasks 1 to 12) ships first, then
   - Each property has a plain-English comment and a `// REQ-x.y` link; no `fc.check`
   - _Requirements: 1.1, 1.2, 1.3, 1.7, 2.2, 3.1, 3.2, 3.8, 3.9, 3.10, 4.1, 4.7, 4.8, 6.1, 6.2, 6.3_
 
-- [ ] 11. Update steering and docs for the new gallery and tagline
+- [x] 11. Update steering and docs for the new gallery and tagline
   - `.kiro/steering/product.md`: headline bullet lists the 8 platforms from requirement 8.1; the offline-demo bullet says "8 gallery entries"; all other bullets unchanged
   - `.kiro/steering/pitch.md`: headline "The afterlife of sunset platforms." (secondary line "When a platform dies, its behaviour shouldn't." may stay); replace the dropped-platform lists; keep the status note accurate
   - `.kiro/steering/structure.md`: mention `resolveEra`, `matchesKeyword`, `lib/demo-entries.ts`
@@ -73,7 +73,7 @@ Cross-spec order: `fresh-graveyard` (this spec, tasks 1 to 12) ships first, then
   - Hooks `gallery-demo-parity.json` and `era-guard.json`: add `lib/demo-entries.ts` to their matchers
   - _Requirements: 8.1, 8.2, 8.3, 8.4_
 
-- [ ] 12. Verify: run the full check suite
+- [x] 12. Verify: run the full check suite
   - Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`; fix every failure
   - Start `npm run dev` (port 3300) with no `OPENAI_API_KEY`, click each of the 8 cards, press Resurrect, and confirm the tombstone theme, RIP years and platform-specific spec; check the badge at 360 px
   - Re-read requirements 1 to 8 and tick each acceptance criterion against the running app; list any criterion not verified

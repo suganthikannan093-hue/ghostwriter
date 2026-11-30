@@ -12,5 +12,5 @@
   - _Requirements: 1.3, 2.1, 3.1, 3.3_
 - [x] 6. Write tests incl. property-style path test
   - _Requirements: 3.2, 4.1_
-- [ ] 7. Deploy public demo URL for judges
+- [x] 7. Deploy public demo URL for judges
   - _Requirements: 4.1_

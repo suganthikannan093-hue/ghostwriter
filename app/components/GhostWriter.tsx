@@ -8,6 +8,7 @@ import { bundleMd } from "@/lib/bundle";
 import GalleryGrid from "./GalleryGrid";
 import ProofPanel from "./ProofPanel";
 import { eraClass, resolveEra, type Era, type GalleryEntry } from "@/lib/eras";
+import { canCopy, defaultTab, loadedHint, type Tab } from "@/lib/ui";
 
 // Remaining quick-load sample: the gallery covers the dead platforms,
 // so only the abandoned-idea sample stays here.
@@ -17,8 +18,6 @@ const SAMPLES: Record<string, { mode: "idea" | "legacy"; text: string }> = {
     text: "plant swap app??\n- neighbours list cuttings they have\n- map? or just zip code\n- 'trade' button, chat maybe\n- remind me to water lol\nstarted in 2019, never got past the login page",
   },
 };
-
-type Tab = "requirements" | "design" | "tasks" | "contract" | "code" | "before-after";
 
 const TABS: Tab[] = ["requirements", "design", "tasks", "contract", "code", "before-after"];
 
@@ -144,6 +143,7 @@ export default function GhostWriter() {
   const [res, setRes] = useState<ResurrectResponse | null>(null);
   const [tab, setTab] = useState<Tab>("requirements");
   const [file, setFile] = useState("");
+  const [loadedName, setLoadedName] = useState("");
 
   // Task 4: era state and input snapshot
   const [era, setEra] = useState<Era>("generic");
@@ -177,6 +177,7 @@ export default function GhostWriter() {
     if (!entry.snippet) return; // defensive: ignore empty snippets
     setText(entry.snippet);
     setMode("legacy");
+    setLoadedName(entry.name);
     // Scroll the input panel into view, then focus the textarea for keyboard users
     setTimeout(() => {
       const notes = document.getElementById("notes");
@@ -188,19 +189,21 @@ export default function GhostWriter() {
   async function go() {
     // Task 4: capture snapshot before fetch
     const snapshot = text;
+    const runMode = mode; // mode in effect at click time
+    setLoadedName("");
     setLoading(true);
     setErr("");
     try {
       const r = await fetch("/api/resurrect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, mode, stack, demo: forceDemo }),
+        body: JSON.stringify({ text: snapshot, mode: runMode, stack, demo: forceDemo }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || `Request failed (${r.status})`);
 
       // A gallery match wins; otherwise idea mode is generic and legacy mode uses detectEra
-      const { era: detectedEra, match: matched } = resolveEra(snapshot, mode);
+      const { era: detectedEra, match: matched } = resolveEra(snapshot, runMode);
 
       setRes(j);
       setResultStack(stack);
@@ -208,7 +211,7 @@ export default function GhostWriter() {
       setEra(detectedEra);
       setInputSnapshot(snapshot);
       setGalleryMatch(matched);
-      setTab("requirements");
+      setTab(defaultTab(matched));
       setFile(Object.keys(allFiles(j.spec, stack)).find((p) => !p.startsWith(".kiro")) ?? "");
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -227,6 +230,7 @@ export default function GhostWriter() {
     a.href = URL.createObjectURL(blob);
     a.download = `${res.spec.slug}.zip`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   function downloadBundle() {
@@ -236,6 +240,7 @@ export default function GhostWriter() {
     a.href = URL.createObjectURL(blob);
     a.download = `${res.spec.slug}-bundle.md`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
   // Task 6: keyboard navigation for the tab row (ARIA tabs pattern)
@@ -315,7 +320,7 @@ export default function GhostWriter() {
           <textarea
             id="notes"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => { setText(e.target.value); setLoadedName(""); }}
             placeholder="Old notes, a README you never finished, a snippet of Flash/Perl/jQuery…"
             maxLength={MAX_INPUT}
           />
@@ -349,7 +354,7 @@ export default function GhostWriter() {
             <option value="python-fastapi">Python FastAPI</option>
             <option value="aws-sam">AWS serverless: Lambda + DynamoDB + HTTP API (SAM)</option>
           </select>
-          {!serverDemo && (
+          {serverDemo === false && (
             <label style={{ textTransform: "none", letterSpacing: 0 }}>
               <input
                 type="checkbox"
@@ -366,6 +371,7 @@ export default function GhostWriter() {
           >
             {loading ? <><span className="spin">🕯️</span> Summoning…</> : "⚡ Resurrect"}
           </button>
+          {loadedName && <p className="hint ok" role="status">{loadedHint(loadedName)}</p>}
           {err && <p className="err" role="alert">{err}</p>}
           <p className="muted">
             Output is a Kiro-ready project: <code>.kiro/specs</code>, <code>.kiro/steering</code>, a hook, and starter code.
@@ -398,7 +404,9 @@ export default function GhostWriter() {
                 </div>
                 <div className="row">
                   <button onClick={download}>⬇️ Download {res.spec.slug}.zip</button>
-                  <button onClick={() => navigator.clipboard.writeText(doc || files[file] || "")}>📋 Copy current</button>
+                  {canCopy(tab) && (
+                    <button onClick={() => navigator.clipboard?.writeText(doc || files[file] || "").catch(() => {})}>📋 Copy current</button>
+                  )}
                   <button onClick={downloadBundle}>📄 Download bundle (.md)</button>
                 </div>
               </div>
@@ -408,7 +416,9 @@ export default function GhostWriter() {
                 {activeTabs.map((t, i) => (
                   <button
                     key={t}
+                    id={`tab-${t}`}
                     role="tab"
+                    aria-controls="result-panel"
                     aria-selected={tab === t}
                     tabIndex={tab === t ? 0 : -1}
                     className={tab === t ? "on" : ""}
@@ -421,6 +431,7 @@ export default function GhostWriter() {
               </div>
 
               {/* Tab panels */}
+              <div role="tabpanel" id="result-panel" aria-labelledby={`tab-${tab}`}>
               {tab === "before-after" ? (
                 /* Task 4: combined Before/After panel */
                 <BeforeAfterPanel text={inputSnapshot} era={era} res={res} />
@@ -446,6 +457,7 @@ export default function GhostWriter() {
                   <pre className="doc">{files[file] ?? "Select a file"}</pre>
                 </div>
               )}
+              </div>
             </>
           )}
         </section>
